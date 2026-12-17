@@ -41,6 +41,8 @@ Every claim below points to a numbered source in [Sources](#sources). Where some
 
 Two independent studies tested whether repository-level context files help coding agents.
 
+`AGENTS.md` itself is now a shared standard rather than one vendor's file. OpenAI released the format in August 2025 and donated it to the Agentic AI Foundation, which the Linux Foundation formed in December 2025 with `AGENTS.md`, goose and MCP as its first projects \[9\].
+
 **Gloaguen et al., ETH Zurich and LogicStar.ai (ICLR 2026)** \[1\] evaluated agents on real tasks with and without `AGENTS.md`-style files, both developer-written and LLM-generated. Their findings:
 
 - Context files did not generally improve task success rates.
@@ -170,7 +172,6 @@ Use this before adding or changing a context, instruction, prompt or skill file:
 
 ## What this guide could not confirm
 
-- **Governance of `AGENTS.md`.** Reports say the `AGENTS.md` format is now stewarded by an industry foundation. This was not verified from a primary source for this guide.
 - **VS Code and Claude Code specifics.** How VS Code and Claude Code each discover and merge instruction files (load order, nested files, imports) was not read from their current documentation, so this guide makes no claims about it.
 - **Other vendors and tone.** The calm-tone advice comes from Anthropic's guidance for Claude models \[4\]. It was not checked against other vendors' current guidance.
 - **Small studies.** The Khatri study \[2\] is small and underpowered by the author's own account. Its 24% speed-up result is exploratory.
@@ -188,3 +189,4 @@ All sources were read on 2026-12-17 unless noted.
 6. The GitHub Blog, "Unlocking the full power of Copilot code review: Master your instructions files". [github.blog/ai-and-ml/unlocking-the-full-power-of-copilot-code-review-master-your-instructions-files](https://github.blog/ai-and-ml/unlocking-the-full-power-of-copilot-code-review-master-your-instructions-files/)
 7. Agent Skills, "Specification". [agentskills.io/specification](https://agentskills.io/specification)
 8. GitHub Changelog, "Copilot code review: New configurations and controls", 2026-06-12. [github.blog/changelog/2026-06-12-copilot-code-review-new-configurations-and-controls](https://github.blog/changelog/2026-06-12-copilot-code-review-new-configurations-and-controls/)
+9. Linux Foundation, press release announcing the formation of the Agentic AI Foundation, 2025-12-09. [linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation](https://www.linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation)
