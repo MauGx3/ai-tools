@@ -20,34 +20,20 @@ A comprehensive, organized repository of AI-related tools, prompts, instructions
 
 ```
 ai-tools/
-├── prompts/          # AI prompts organized by category
-│   ├── coding/       # Development and code review prompts
-│   ├── writing/      # Content creation and documentation prompts
-│   ├── analysis/     # Data analysis and research prompts
-│   ├── creative/     # Brainstorming and ideation prompts
-│   └── productivity/ # Planning and optimization prompts
-├── instructions/     # Step-by-step guides and procedures
-│   ├── setup/        # Installation and configuration guides
-│   ├── usage/        # How-to guides and workflows
-│   └── best-practices/ # Recommended approaches
-├── modes/           # AI interaction configurations
-│   ├── development/  # Coding and software development modes
-│   ├── research/     # Information gathering configurations
-│   ├── documentation/ # Technical writing modes
-│   └── troubleshooting/ # Problem-solving configurations
-├── docs/            # Comprehensive documentation
-│   ├── guides/       # Detailed tutorials
-│   ├── references/   # Quick reference materials
-│   └── examples/     # Sample implementations
-├── scripts/         # Automation scripts for AI workflows
-│   └── scan_starred_repos.py  # GitHub starred repository scanner
-├── data/            # Output from automation scripts (git-ignored)
-│   └── example-starred-repos-analysis.md  # Example workflow output
-└── thoughts/        # Personal insights and experiments
-    ├── reflections/  # Learning insights and observations
-    ├── experiments/  # Testing results and findings
-    └── ideas/        # Future projects and improvements
+├── _actions/        # Copilot setup workflows
+├── _agents/         # Agent instruction templates
+├── _instructions/   # Scoped instructions and examples
+├── _modes/          # Assistant configurations
+├── _prompts/        # Reusable prompts
+├── _thoughts/       # Notes and third-party references
+├── docs/            # Guides and references
+├── mcp/             # Client-specific tool configurations
+├── memory-bank/     # Project notes and task history
+├── scripts/         # Python automation
+└── tests/           # Python and Playwright checks
 ```
+
+For Claude Code, Codex and GitHub Copilot, see [MCP setup and optional tools](mcp/mcp_servers.md).
 
 ## 🎯 Content Types
 
@@ -101,14 +87,13 @@ export GITHUB_TOKEN="your_token"
 python scripts/scan_starred_repos.py --output data/starred-repos.json
 
 # Analyze with AI using the Repository Analyzer prompt
-# See instructions/starred-repository-scanner.md for details
+# See docs/guides/starred-repository-scanner.md for details
 ```
 
 **Learn More:**
 - [Getting Started Guide](docs/guides/starred-repository-scanner.md) - 5-minute quick start
 - [Repository Analyzer Prompt](_prompts/repository-analyzer.md) - AI prompt for analysis
-- [Full Instructions](_instructions/starred-repository-scanner.md) - Complete setup guide
-- [Example Analysis](data/example-starred-repos-analysis.md) - Workflow demonstration
+- [Full Instructions](docs/guides/starred-repository-scanner.md) - Complete setup guide
 - [Implementation Notes](_thoughts/starred-repository-scanner-implementation.md) - Design decisions
 
 ## 🌐 GitHub Pages Site

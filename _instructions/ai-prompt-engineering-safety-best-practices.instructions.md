@@ -124,26 +124,16 @@ Output: 77°F
 Now convert: 37°C
 ```
 
-**Chain-of-Thought Prompting:**
-- Ask the AI to show its reasoning process
-- Helps with complex problem-solving
-- Makes the AI's thinking process transparent
+**Verifiable answers**
 
-**Example:**
+Ask for the result, relevant evidence and a reproducible check.
+
 ```
-Solve this math problem step by step:
-
-Problem: If a train travels 300 miles in 4 hours, what is its average speed?
-
-Let me think through this step by step:
-1. First, I need to understand what average speed means
-2. Average speed = total distance / total time
-3. Total distance = 300 miles
-4. Total time = 4 hours
-5. Average speed = 300 miles / 4 hours = 75 miles per hour
-
-The train's average speed is 75 miles per hour.
+A train travels 300 miles in 4 hours. Give its average speed with units
+and verify the result by multiplying speed by travel time.
 ```
+
+Expected answer: 75 mph. At 75 mph for 4 hours, the train covers 300 miles.
 
 **Role Prompting:**
 - Assign a specific role or persona to the AI
@@ -161,7 +151,7 @@ You are a senior security architect with 15 years of experience in cybersecurity
 |---------|----------|-------------|
 | Zero-Shot | Simple, clear tasks | Quick answers, well-defined problems |
 | Few-Shot | Complex tasks, specific formats | When examples help clarify expectations |
-| Chain-of-Thought | Problem-solving, reasoning | Complex problems requiring step-by-step thinking |
+| Verifiable answers | Calculations and decisions | Results with evidence or checks |
 | Role Prompting | Specialized knowledge | When expertise or perspective matters |
 
 ### Anti-patterns

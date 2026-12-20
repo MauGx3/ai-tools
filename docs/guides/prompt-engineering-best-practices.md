@@ -49,15 +49,14 @@ distributed systems. Your expertise includes microservices design,
 scalability patterns, and cloud architecture.
 ```
 
-### Chain of Thought Prompting
+### Ask for verifiable results
 
-Break complex problems into logical steps:
+Specify the decision, constraints and evidence you need. For reasoning models,
+[OpenAI recommends direct prompts](https://developers.openai.com/api/docs/guides/reasoning-best-practices/).
 
 ```
-Let's solve this step by step:
-1. First, [step one]
-2. Then, [step two]
-3. Finally, [step three]
+Choose the lowest-cost plan that meets the uptime requirement.
+Show the monthly total, cite the pricing terms and flag missing charges.
 ```
 
 ### Few-Shot Learning
@@ -198,26 +197,10 @@ Establish improvement processes:
 
 ## Model-Specific Considerations
 
-### GPT Models
-
-- Respond well to detailed context
-- Benefit from explicit format instructions
-- Handle complex reasoning tasks
-- Good with creative and analytical prompts
-
-### Claude Models
-
-- Excel at following detailed instructions
-- Strong at maintaining character/role consistency
-- Good at structured outputs
-- Effective with safety-conscious prompts
-
-### Specialized Models
-
-- **Code models**: Focus on technical accuracy
-- **Creative models**: Emphasize style and tone
-- **Analysis models**: Provide detailed reasoning
-- **Chat models**: Maintain conversational flow
+When moving a prompt between Opus and Astra, check which tools the client exposes.
+In chat, supply excerpts if file access is unavailable. In a coding agent, name the
+files and the checks to run. Ask for any checks skipped and why. Test both clients
+on the same example and compare accuracy, citations and adherence to constraints.
 
 ## Documentation and Maintenance
 

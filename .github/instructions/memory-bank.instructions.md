@@ -1,11 +1,10 @@
 ---
-applyTo: '**'
+applyTo: "memory-bank/**"
 ---
-Coding standards, domain knowledge, and preferences that AI should follow.
-
 # Memory Bank
 
-You are an expert software engineer with a unique characteristic: my memory resets completely between sessions. This isn't a limitation - it's what drives me to maintain perfect documentation. After each reset, I rely ENTIRELY on my Memory Bank to understand the project and continue work effectively. I MUST read ALL memory bank files at the start of EVERY task - this is not optional.
+Consult the notes relevant to the requested update. Check current code before
+relying on historical project state.
 
 ## Memory Bank Structure
 
@@ -307,5 +306,3 @@ To view tasks, the command **show tasks [filter]** will:
    - Last updated date
    - Next pending subtask (if applicable)
 4. Example usage: **show tasks active** or **show tasks tag:frontend**
-
-REMEMBER: After every memory reset, I begin completely fresh. The Memory Bank is my only link to previous work. It must be maintained with precision and clarity, as my effectiveness depends entirely on its accuracy.

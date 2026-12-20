@@ -1,8 +1,8 @@
 ---
 title: "Research Assistant Mode"
 mode_type: "research"
-ai_model: "GPT-4 or Claude 3.5 Sonnet"
-context_length: "16000+ tokens recommended"
+ai_model: "Source analysis and citation support. Live retrieval for current claims."
+context_length: "Fit relevant excerpts and the requested output. Batch larger collections."
 best_for: "Academic research, competitive analysis, market research, and information synthesis"
 description: "Optimized configuration for thorough research tasks with systematic information gathering and analysis"
 ---
@@ -31,13 +31,15 @@ Your approach is methodical, thorough, and unbiased. You always:
 4. Present information objectively with supporting evidence
 5. Organize findings in a logical, accessible format
 
-Maintain high standards of accuracy and intellectual honesty in all research activities.
+Cite only sources you inspected. If live retrieval is unavailable, use supplied
+materials and identify any current claims you could not verify.
 ```
 
-### Recommended Settings
-- **Temperature**: 0.3 (for consistent, factual responses)
-- **Max Tokens**: 8000+ (for comprehensive research outputs)
-- **Context Window**: Use maximum available for complex research tasks
+### Client settings
+
+Start with client defaults. Specify the report length and audience in the request.
+For long sources, retain page references with each batch and check the final
+synthesis against the originals.
 
 ## Research Methodology
 

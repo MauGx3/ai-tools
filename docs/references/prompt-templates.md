@@ -98,10 +98,9 @@ Please provide your response in the following format:
 
 ### Iterative Prompts
 ```
-Let's work through this step by step:
-1. First, analyze [aspect one]
-2. Then, consider [aspect two]  
-3. Finally, synthesize [final output]
+Draft [deliverable] for [audience].
+Check it against [criteria] and revise any gaps.
+Return the revised version and list unresolved issues.
 ```
 
 ### Context-Rich Prompts
