@@ -4,6 +4,16 @@ This directory contains automation scripts for various AI-powered workflows.
 
 ## Available Scripts
 
+### `audit_agent_context.py`
+
+Checks agent instructions, prompts, and modes for size, scope, front matter, repeated emphasis, duplication, and broken references. Run it from the repository root to see the same report as CI.
+
+```bash
+python scripts/audit_agent_context.py --baseline .github/agent-context-baseline.json
+```
+
+See the [Agent context audit how-to](../docs/how-to/audit-agent-context-files.md) for all rules and baseline management.
+
 ### `scan_starred_repos.py`
 
 Automated scanner for GitHub starred repositories. Fetches metadata and prepares data for AI-based analysis.
