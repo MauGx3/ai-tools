@@ -4,6 +4,7 @@
 from __future__ import annotations
 import re
 from dataclasses import dataclass
+from itertools import combinations
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
@@ -11,6 +12,9 @@ from typing import Dict, List, Optional, Set, Tuple
 MAX_FILE_LINES = 1000
 HEAVY_FILE_TOKENS = 5000
 SHOUTING_THRESHOLD = 10
+MIN_DUPLICATE_WORDS = 50
+SHINGLE_SIZE = 5
+DUPLICATE_THRESHOLD = 0.90
 ALWAYS_ON_FILES = (".github/copilot-instructions.md", "AGENTS.md", "CLAUDE.md", "GEMINI.md")
 CONTEXT_DIRS = (".github/instructions", ".github/prompts", "_instructions", "_prompts", "_modes", "_agents")
 SCOPED_PREFIXES = (".github/instructions/", ".github/prompts/")
@@ -19,6 +23,7 @@ FRONT_MATTER_ENTRY = re.compile(r"^([A-Za-z0-9_-]+):\s*(.*)$")
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 INLINE_CODE = re.compile(r"(?<!`)(`+)(?!`)(.*?)(?<!`)\1(?!`)", re.DOTALL)
 EMPHASIS = re.compile(r"\b(?:MUST|ALWAYS|NEVER|CRITICAL|IMPORTANT|MANDATORY|REQUIRED)\b")
+WORDS = re.compile(r"[a-z0-9]+")
 
 
 @dataclass(frozen=True)
@@ -195,5 +200,28 @@ def check_shouting(files: List[ContextFile]) -> List[Finding]:
             findings.append(_finding(
                 "shouting", "warning", file.path,
                 f"{count} all-caps emphasis words; write plain instructions instead",
+            ))
+    return findings
+
+
+def check_duplicates(files: List[ContextFile]) -> List[Finding]:
+    shingles = {}
+    for file in sorted(files, key=lambda file: file.path):
+        words = WORDS.findall(file.body.lower())
+        if len(words) >= MIN_DUPLICATE_WORDS:
+            shingles[file.path] = {
+                tuple(words[index:index + SHINGLE_SIZE])
+                for index in range(len(words) - SHINGLE_SIZE + 1)
+            }
+
+    findings = []
+    for (first, first_set), (second, second_set) in combinations(shingles.items(), 2):
+        shared = len(first_set & second_set)
+        similarity = shared / (len(first_set) + len(second_set) - shared)
+        if similarity >= DUPLICATE_THRESHOLD:
+            findings.append(Finding(
+                "near-duplicate", "warning", first,
+                f"Body is similar to {second} (Jaccard similarity {similarity:.2f})",
+                f"near-duplicate:{first}|{second}",
             ))
     return findings

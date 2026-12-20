@@ -133,3 +133,25 @@ def test_shouting(tmp_path):
     assert findings[0].fingerprint == "shouting:_modes/loud.md"
     assert findings[0].severity == "warning"
     assert "10" in findings[0].message
+
+
+def test_near_duplicates(tmp_path):
+    words = [f"sample{index}" for index in range(200)]
+    body = " ".join(words)
+    other_body = " ".join(f"separate{index}" for index in range(200))
+    write_file(tmp_path, "_prompts/z.md", f"---\ntitle: Before\n---\n{body}")
+    words[100] = "different"
+    near_copy = write_file(tmp_path, "_prompts/a.md", " ".join(words))
+    write_file(tmp_path, "_prompts/unrelated.md", other_body)
+    write_file(tmp_path, "_prompts/short-a.md", " ".join(["short"] * 49))
+    write_file(tmp_path, "_prompts/short-b.md", " ".join(["short"] * 49))
+
+    fingerprint = "near-duplicate:_prompts/a.md|_prompts/z.md"
+    findings = checker.check_duplicates(list(reversed(checker.discover_files(tmp_path))))
+    assert [(finding.fingerprint, finding.path, finding.severity) for finding in findings] == [
+        (fingerprint, "_prompts/a.md", "warning")
+    ]
+
+    near_copy.write_text(f"---\ntitle: After\n---\n{body.upper()}", encoding="utf-8")
+    findings = checker.check_duplicates(checker.discover_files(tmp_path))
+    assert [finding.fingerprint for finding in findings] == [fingerprint]
