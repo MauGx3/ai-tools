@@ -2,13 +2,20 @@
 """Audit the repository files that provide context to coding agents."""
 
 from __future__ import annotations
+
+import argparse
+import json
 import re
-from dataclasses import dataclass
+import sys
+from dataclasses import asdict, dataclass
+from html import escape
 from itertools import combinations
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Dict, List, Optional, Set, Tuple
 
 
+DEFAULT_ALWAYS_ON_BUDGET = 2500
 MAX_FILE_LINES = 1000
 HEAVY_FILE_TOKENS = 5000
 MAX_SKILL_LINES = 500
@@ -284,3 +291,163 @@ def check_skills(files: List[ContextFile]) -> List[Finding]:
                 f"Body has {lines:,} lines; keep SKILL.md to {MAX_SKILL_LINES:,} body lines or fewer",
             ))
     return findings
+
+
+def audit(
+    root: Path, budget: int = DEFAULT_ALWAYS_ON_BUDGET, baseline: Optional[Set[str]] = None
+) -> AuditResult:
+    files = discover_files(root)
+    findings = [
+        *check_sizes(files, budget),
+        *check_front_matter(files),
+        *check_shouting(files),
+        *check_duplicates(files),
+        *check_paths(files, root),
+        *check_skills(files),
+    ]
+    findings.sort(key=lambda item: (item.severity, item.rule, item.path))
+    new = {finding.fingerprint for finding in findings} - (baseline or set())
+    return AuditResult(files, findings, _always_on_tokens(files), budget, new)
+
+
+def _summary(result: AuditResult) -> Dict[str, int]:
+    summary = {"errors": 0, "warnings": 0, "new_errors": 0, "new_warnings": 0}
+    for finding in result.findings:
+        category = f"{finding.severity}s"
+        summary[category] += 1
+        if finding.fingerprint in result.new:
+            summary[f"new_{category}"] += 1
+    return summary
+
+
+def _exit_code(summary: Dict[str, int], strict: bool) -> int:
+    return int(bool(summary["new_errors"] or (strict and summary["new_warnings"])))
+
+
+def _total_bytes(result: AuditResult) -> int:
+    return sum(len(file.text.encode("utf-8")) for file in result.files)
+
+
+def _markdown_cell(text: str) -> str:
+    return escape(text, quote=False).replace("\\", "\\\\").replace("|", r"\|")
+
+
+def render_markdown(result: AuditResult, *, strict: bool = False) -> str:
+    total_bytes = _total_bytes(result)
+    always_on_count = sum(file.scope == "always-on" for file in result.files)
+    always_on_file_label = "file" if always_on_count == 1 else "files"
+    always_on_token_label = "token" if result.always_on_tokens == 1 else "tokens"
+    summary = _summary(result)
+    error_label = "error" if summary["errors"] == 1 else "errors"
+    warning_label = "warning" if summary["warnings"] == 1 else "warnings"
+    lines = [
+        "## Agent context audit",
+        "",
+        f"Scanned {len(result.files):,} files ({total_bytes:,} bytes, about {(total_bytes + 3) // 4:,} tokens).",
+        f"Always-on context: {always_on_count:,} {always_on_file_label}, "
+        f"about {result.always_on_tokens:,} {always_on_token_label} (budget {result.always_on_budget:,}).",
+        "",
+        "| Severity | Rule | File | Finding |",
+        "|---|---|---|---|",
+    ]
+    for finding in result.findings:
+        rule = finding.rule + (" (new)" if finding.fingerprint in result.new else "")
+        path = _markdown_cell(finding.path)
+        message = _markdown_cell(finding.message)
+        lines.append(f"| {finding.severity} | {rule} | {path} | {message} |")
+    lines.extend([
+        "",
+        f"Result: {summary['errors']} {error_label} ({summary['new_errors']} new), "
+        f"{summary['warnings']} {warning_label} ({summary['new_warnings']} new). "
+        f"Exit code {_exit_code(summary, strict)}.",
+    ])
+    return "\n".join(lines)
+
+
+def render_json(result: AuditResult, *, strict: bool = False) -> str:
+    total_bytes = _total_bytes(result)
+    summary = _summary(result)
+    return json.dumps({
+        "version": 1,
+        "files_scanned": len(result.files),
+        "bytes": total_bytes,
+        "est_tokens": (total_bytes + 3) // 4,
+        "always_on": {
+            "files": [file.path for file in result.files if file.scope == "always-on"],
+            "est_tokens": result.always_on_tokens,
+            "budget": result.always_on_budget,
+        },
+        "findings": [
+            {**asdict(finding), "new": finding.fingerprint in result.new}
+            for finding in result.findings
+        ],
+        "summary": summary,
+        "exit_code": _exit_code(summary, strict),
+    }, indent=2)
+
+
+def _load_baseline(path: Path) -> Set[str]:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict) or type(payload.get("version")) is not int or payload["version"] != 1:
+        raise ValueError("expected a version 1 baseline object")
+    fingerprints = payload.get("fingerprints")
+    if not isinstance(fingerprints, list) or not all(isinstance(item, str) for item in fingerprints):
+        raise ValueError("expected a list of fingerprint strings")
+    return set(fingerprints)
+
+
+def _write_baseline(path: Path, findings: List[Finding]) -> None:
+    payload = {"version": 1, "fingerprints": sorted({finding.fingerprint for finding in findings})}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    stream = NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False)
+    temporary = Path(stream.name)
+    try:
+        with stream:
+            json.dump(payload, stream, indent=2)
+            stream.write("\n")
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path.cwd(), help="repository root (default: current directory)")
+    parser.add_argument("--format", choices=("markdown", "json"), default="markdown", help="report format")
+    parser.add_argument("--baseline", type=Path, help="baseline JSON file")
+    parser.add_argument("--write-baseline", type=Path, help="write all current findings to a baseline JSON file")
+    parser.add_argument("--always-on-budget", type=int, default=DEFAULT_ALWAYS_ON_BUDGET,
+                        help="estimated token budget for always-on context")
+    parser.add_argument("--strict", action="store_true", help="fail on new warnings as well as errors")
+
+    try:
+        args = parser.parse_args(argv)
+        if args.always_on_budget < 0:
+            parser.error("--always-on-budget must be non-negative")
+        if not args.root.is_dir():
+            parser.error(f"repository root is not a directory: {args.root}")
+    except SystemExit as error:
+        return error.code
+
+    try:
+        baseline = _load_baseline(args.baseline) if args.baseline else None
+    except (OSError, ValueError) as error:
+        print(f"Cannot read baseline {args.baseline}: {error}", file=sys.stderr)
+        return 2
+
+    try:
+        result = audit(args.root, args.always_on_budget, baseline)
+        if args.write_baseline:
+            _write_baseline(args.write_baseline, result.findings)
+            return 0
+    except (OSError, UnicodeError) as error:
+        print(f"Cannot complete audit: {error}", file=sys.stderr)
+        return 2
+
+    render = render_json if args.format == "json" else render_markdown
+    print(render(result, strict=args.strict))
+    return _exit_code(_summary(result), args.strict)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

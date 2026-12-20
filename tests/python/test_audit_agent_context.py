@@ -224,3 +224,76 @@ def test_skill_too_long(tmp_path):
     assert [(finding.rule, finding.severity, finding.path) for finding in findings] == [
         ("skill-too-long", "warning", too_long)
     ]
+
+
+def test_render_markdown_and_json(tmp_path):
+    bad = "_instructions/bad.instructions.md"
+    warning = ".github/instructions/warning.instructions.md"
+    write_file(tmp_path, bad, "Body\n")
+    write_file(tmp_path, warning, "---\n---\n")
+    write_file(tmp_path, "AGENTS.md", "Tip\n")
+
+    result = checker.audit(tmp_path)
+    report = checker.render_markdown(result)
+    assert report.startswith("## Agent context audit\n")
+    assert "Scanned 3 files (17 bytes, about 5 tokens)." in report
+    assert "Always-on context: 1 file, about 1 token (budget 2,500)." in report
+    assert "| Severity | Rule | File | Finding |" in report
+    error_row = f"| error | frontmatter-missing (new) | {bad} |"
+    warning_row = f"| warning | applyto-missing (new) | {warning} |"
+    assert report.index(error_row) < report.index(warning_row)
+    assert "Result: 1 error (1 new), 1 warning (1 new). Exit code 1." in report
+
+    parsed = json.loads(checker.render_json(result))
+    assert {
+        key: parsed[key]
+        for key in ("version", "files_scanned", "bytes", "est_tokens", "always_on", "summary", "exit_code")
+    } == {
+        "version": 1,
+        "files_scanned": 3,
+        "bytes": 17,
+        "est_tokens": 5,
+        "always_on": {"files": ["AGENTS.md"], "est_tokens": 1, "budget": 2500},
+        "summary": {"errors": 1, "warnings": 1, "new_errors": 1, "new_warnings": 1},
+        "exit_code": 1,
+    }
+    assert [finding["fingerprint"] for finding in parsed["findings"]] == [
+        f"frontmatter-missing:{bad}",
+        f"applyto-missing:{warning}",
+    ]
+    assert all(finding["new"] and finding["message"] for finding in parsed["findings"])
+
+
+def test_exit_codes(tmp_path, capsys):
+    root = ["--root", str(tmp_path)]
+    baseline_path = tmp_path / ".github/agent-context-baseline.json"
+    baseline = ["--baseline", str(baseline_path)]
+    bad = write_file(tmp_path, "_instructions/a.instructions.md", "Body\n")
+    warning = write_file(tmp_path, "_instructions/b.instructions.md", "---\n---\n")
+
+    assert checker.main(root) == 1
+    assert checker.main(root + baseline) == 2
+    assert checker.main(root + ["--write-baseline", str(baseline_path)]) == 0
+    assert json.loads(baseline_path.read_text(encoding="utf-8")) == {
+        "version": 1,
+        "fingerprints": [
+            "applyto-missing:_instructions/b.instructions.md",
+            "frontmatter-missing:_instructions/a.instructions.md",
+        ],
+    }
+    capsys.readouterr()
+    assert checker.main(root + baseline + ["--strict", "--format", "json"]) == 0
+    assert all(not finding["new"] for finding in json.loads(capsys.readouterr().out)["findings"])
+    write_file(tmp_path, "_instructions/added.instructions.md", "New error\n")
+    assert checker.main(root + baseline) == 1
+    (tmp_path / "_instructions/added.instructions.md").unlink()
+
+    bad.unlink()
+    assert checker.main(root) == 0
+    capsys.readouterr()
+    assert checker.main(root + ["--strict", "--format", "json"]) == 1
+    assert json.loads(capsys.readouterr().out)["exit_code"] == 1
+    assert checker.main(root + baseline + ["--strict"]) == 0
+    warning.unlink()
+    baseline_path.write_text('{"version": 1, "fingerprints": [42]}', encoding="utf-8")
+    assert checker.main(root + baseline) == 2
