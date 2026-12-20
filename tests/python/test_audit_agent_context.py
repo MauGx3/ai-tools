@@ -155,3 +155,29 @@ def test_near_duplicates(tmp_path):
     near_copy.write_text(f"---\ntitle: After\n---\n{body.upper()}", encoding="utf-8")
     findings = checker.check_duplicates(checker.discover_files(tmp_path))
     assert [finding.fingerprint for finding in findings] == [fingerprint]
+
+
+def test_broken_paths(tmp_path):
+    root = tmp_path / "repo"
+    active = ".github/copilot-instructions.md"
+    references = """\
+`memory-bank/progress.md` and `docs/missing.md`
+[README](../README.md#guide) and [Missing](docs/missing.md#guide)
+`../../etc/passwd.txt` and `**/*.py`
+`/etc/passwd.txt` and [web](https://example.com/read/me.md)
+
+```text
+`docs/in-a-fence.md`
+```
+"""
+    write_file(root, active, references)
+    write_file(root, "_instructions/example.md", references)
+    write_file(root, "memory-bank/progress.md", "Exists\n")
+    write_file(root, "README.md", "Exists\n")
+    write_file(tmp_path, "etc/passwd.txt", "Outside the root\n")
+
+    findings = checker.check_paths(checker.discover_files(root), root)
+    assert sorted((finding.fingerprint, finding.severity) for finding in findings) == [
+        (f"broken-path:{active}:../../etc/passwd.txt", "warning"),
+        (f"broken-path:{active}:docs/missing.md", "warning"),
+    ]

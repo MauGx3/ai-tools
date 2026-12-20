@@ -24,6 +24,12 @@ FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 INLINE_CODE = re.compile(r"(?<!`)(`+)(?!`)(.*?)(?<!`)\1(?!`)", re.DOTALL)
 EMPHASIS = re.compile(r"\b(?:MUST|ALWAYS|NEVER|CRITICAL|IMPORTANT|MANDATORY|REQUIRED)\b")
 WORDS = re.compile(r"[a-z0-9]+")
+LINK = re.compile(
+    r"(?<!\\)\[(?:\\.|[^\[\]\\\n]|\[[^\]\n]*\])*\]"
+    r"\([ \t]*(?:<([^<>\n]*)>|([^\s)]+))"
+    r"(?:[ \t]+(?:\"[^\"\n]*\"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*\)"
+)
+REPO_PATH = re.compile(r"[A-Za-z0-9_.\-/]+\.(?:md|py|yml|yaml|json|ts|js|toml|txt|rb|sh)")
 
 
 @dataclass(frozen=True)
@@ -223,5 +229,31 @@ def check_duplicates(files: List[ContextFile]) -> List[Finding]:
                 "near-duplicate", "warning", first,
                 f"Body is similar to {second} (Jaccard similarity {similarity:.2f})",
                 f"near-duplicate:{first}|{second}",
+            ))
+    return findings
+
+
+def check_paths(files: List[ContextFile], root: Path) -> List[Finding]:
+    root = root.resolve()
+    findings = []
+    for file in files:
+        if file.scope not in {"always-on", "scoped"}:
+            continue
+        body = _without_fences(file.body)
+        references = [match.group(2) for match in INLINE_CODE.finditer(body)]
+        prose = INLINE_CODE.sub(" ", body)
+        references.extend(match.group(1) or match.group(2) or "" for match in LINK.finditer(prose))
+        targets = {reference.strip().split("#", 1)[0] for reference in references}
+
+        parent = (root / file.path).parent
+        for target in sorted(targets):
+            if "/" not in target or target.startswith(("/", "http")) or not REPO_PATH.fullmatch(target):
+                continue
+            if any(_resolved_inside(base / target, root) and (base / target).exists()
+                   for base in (root, parent)):
+                continue
+            findings.append(Finding(
+                "broken-path", "warning", file.path, f"Referenced path does not exist: {target}",
+                f"broken-path:{file.path}:{target}",
             ))
     return findings
