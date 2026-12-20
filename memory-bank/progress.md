@@ -8,7 +8,8 @@
 | PR Helper | Complete | Script + markdown helper added |
 | Memory Bank | Initialized | Core files scaffolded |
 | CI Enhancements | Pending | Add markdown lint & link checks |
-| Script Tests | Pending | Pytest scaffolding to be added |
+| Agent Context Audit | Added | Agent context audit added (scripts/audit_agent_context.py, CI job, baseline) |
+| Script Tests | Initialized | Pytest scaffolding and agent context audit tests are in `tests/python/` |
 
 ## Completed Milestones
 - Initial Diátaxis-aligned documentation published
