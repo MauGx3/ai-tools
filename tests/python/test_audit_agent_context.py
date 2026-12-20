@@ -297,3 +297,9 @@ def test_exit_codes(tmp_path, capsys):
     warning.unlink()
     baseline_path.write_text('{"version": 1, "fingerprints": [42]}', encoding="utf-8")
     assert checker.main(root + baseline) == 2
+
+
+def test_repo_has_no_new_errors():
+    root = Path(__file__).resolve().parents[2]
+    baseline = root / ".github/agent-context-baseline.json"
+    assert checker.main(["--root", str(root), "--baseline", str(baseline)]) == 0

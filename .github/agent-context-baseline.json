@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "fingerprints": [
+    "always-on-heavy:*",
+    "applyto-missing:_instructions/brainstorm.instructions.md",
+    "applyto-missing:_instructions/code-review.instructions.md",
+    "applyto-missing:_instructions/conventional-commit.instructions.md",
+    "broken-path:.github/copilot-instructions.md:_prompts/my-prompt.md",
+    "broken-path:.github/copilot-instructions.md:python/python.instructions.md",
+    "broken-path:.github/instructions/memory-bank.instructions.md:tasks/TASKID-taskname.md",
+    "broken-path:.github/instructions/memory-bank.instructions.md:tasks/_index.md",
+    "file-heavy:.github/instructions/github-actions-ci-cd-best-practices.instructions.md",
+    "file-heavy:_instructions/a11y.instructions.md",
+    "file-heavy:_instructions/ai-prompt-engineering-safety-best-practices.instructions.md",
+    "file-heavy:_instructions/containerization-docker-best-practices.instructions.md",
+    "file-heavy:_instructions/performance-optimization.instructions.md",
+    "file-heavy:_instructions/tasksync.instructions.md",
+    "frontmatter-missing:_instructions/prompt-refactoring.instructions.md",
+    "near-duplicate:.github/instructions/memory-bank.instructions.md|_instructions/memory-bank.instructions.md",
+    "near-duplicate:.github/prompts/technical-documentation-writer.prompt.md|_prompts/technical-documentation-writer.md",
+    "near-duplicate:_instructions/code-review.instructions.md|_instructions/review/code-review.instructions.md",
+    "near-duplicate:_instructions/pytest.instructions.md|_instructions/python/pytest.instructions.md",
+    "shouting:_instructions/a11y.instructions.md",
+    "shouting:_instructions/task-implementation.instructions.md",
+    "shouting:_instructions/tasksync.instructions.md"
+  ]
+}
