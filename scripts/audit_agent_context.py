@@ -10,11 +10,15 @@ from typing import Dict, List, Optional, Set, Tuple
 
 MAX_FILE_LINES = 1000
 HEAVY_FILE_TOKENS = 5000
+SHOUTING_THRESHOLD = 10
 ALWAYS_ON_FILES = (".github/copilot-instructions.md", "AGENTS.md", "CLAUDE.md", "GEMINI.md")
 CONTEXT_DIRS = (".github/instructions", ".github/prompts", "_instructions", "_prompts", "_modes", "_agents")
 SCOPED_PREFIXES = (".github/instructions/", ".github/prompts/")
 EXCLUDE_AGENTS = {"code-review", "coding-agent", "cloud-agent"}
 FRONT_MATTER_ENTRY = re.compile(r"^([A-Za-z0-9_-]+):\s*(.*)$")
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+INLINE_CODE = re.compile(r"(?<!`)(`+)(?!`)(.*?)(?<!`)\1(?!`)", re.DOTALL)
+EMPHASIS = re.compile(r"\b(?:MUST|ALWAYS|NEVER|CRITICAL|IMPORTANT|MANDATORY|REQUIRED)\b")
 
 
 @dataclass(frozen=True)
@@ -157,5 +161,39 @@ def check_front_matter(files: List[ContextFile]) -> List[Finding]:
             findings.append(_finding(
                 "exclude-agent-invalid", "error", file.path,
                 "Use code-review, cloud-agent or coding-agent for excludeAgent",
+            ))
+    return findings
+
+
+def _without_fences(body: str) -> str:
+    lines = []
+    fence = ""
+    for line in body.splitlines(keepends=True):
+        match = FENCE.fullmatch(line.rstrip("\r\n"))
+        if fence:
+            if match:
+                marker, rest = match.groups()
+                if marker.startswith(fence) and not rest.strip():
+                    fence = ""
+            continue
+        if match:
+            marker, rest = match.groups()
+            if marker[0] == "~" or "`" not in rest:
+                fence = marker
+                lines.append("\n")
+                continue
+        lines.append(line)
+    return "".join(lines)
+
+
+def check_shouting(files: List[ContextFile]) -> List[Finding]:
+    findings = []
+    for file in files:
+        prose = INLINE_CODE.sub(" ", _without_fences(file.body))
+        count = len(EMPHASIS.findall(prose))
+        if count >= SHOUTING_THRESHOLD:
+            findings.append(_finding(
+                "shouting", "warning", file.path,
+                f"{count} all-caps emphasis words; write plain instructions instead",
             ))
     return findings

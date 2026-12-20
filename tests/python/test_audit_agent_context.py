@@ -117,3 +117,19 @@ def test_exclude_agent_values(tmp_path):
     assert len(findings) == 1
     assert findings[0].fingerprint == "exclude-agent-invalid:_agents/c.md"
     assert findings[0].severity == "error"
+
+
+def test_shouting(tmp_path):
+    emphasis = "MUST ALWAYS NEVER CRITICAL IMPORTANT MANDATORY REQUIRED MUST ALWAYS NEVER"
+    write_file(tmp_path, "_modes/loud.md", emphasis + "\n")
+    write_file(tmp_path, "_modes/quiet.md", " ".join(emphasis.split()[:9]) + " must MUSTER\n")
+    write_file(tmp_path, "_modes/backticks.md", f"```text\n{emphasis}\n```\n")
+    write_file(tmp_path, "_modes/tildes.md", f"~~~text\n{emphasis}\n~~~\n")
+    write_file(tmp_path, "_modes/inline.md", f"Example ``{emphasis}`` and `{emphasis}`.\n")
+    write_file(tmp_path, "_modes/frontmatter.md", f"---\ntitle: {emphasis}\n---\nBody\n")
+
+    findings = checker.check_shouting(checker.discover_files(tmp_path))
+    assert len(findings) == 1
+    assert findings[0].fingerprint == "shouting:_modes/loud.md"
+    assert findings[0].severity == "warning"
+    assert "10" in findings[0].message
