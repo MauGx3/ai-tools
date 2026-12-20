@@ -54,3 +54,35 @@ def test_discover_files_scopes(tmp_path):
     files = checker.discover_files(tmp_path)
     assert [file.path for file in files] == sorted(scopes)
     assert {file.path: file.scope for file in files} == scopes
+
+
+def test_size_rules(tmp_path):
+    write_file(tmp_path, "_modes/too-long.md", "x\n" * 1001)
+    write_file(tmp_path, "_modes/too-heavy.md", "é" * 10002)
+    write_file(tmp_path, "_modes/at-line-limit.md", "abc\n" * 1000)
+    write_file(tmp_path, "_modes/at-token-limit.md", "x" * 20000)
+
+    files = checker.discover_files(tmp_path)
+    assert checker.estimate_tokens("ééa") == 2
+    assert {
+        (finding.rule, finding.severity, finding.path)
+        for finding in checker.check_sizes(files, budget=2500)
+    } == {
+        ("file-too-long", "error", "_modes/too-long.md"),
+        ("file-heavy", "warning", "_modes/too-heavy.md"),
+    }
+
+
+def test_always_on_budget(tmp_path):
+    write_file(tmp_path, "AGENTS.md", "a" * 4000)
+    write_file(tmp_path, ".github/copilot-instructions.md", "b" * 8000)
+    write_file(tmp_path, "_modes/example.md", "c" * 16000)
+    write_file(tmp_path, ".github/instructions/example.instructions.md", "d" * 16000)
+    files = checker.discover_files(tmp_path)
+
+    findings = checker.check_sizes(files, budget=2500)
+    assert len(findings) == 1
+    assert findings[0].fingerprint == "always-on-heavy:*"
+    assert findings[0].path == "(always-on set)"
+    assert findings[0].severity == "warning"
+    assert checker.check_sizes(files, budget=3000) == []

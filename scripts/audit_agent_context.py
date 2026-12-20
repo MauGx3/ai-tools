@@ -8,6 +8,8 @@ from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
 
+MAX_FILE_LINES = 1000
+HEAVY_FILE_TOKENS = 5000
 ALWAYS_ON_FILES = (".github/copilot-instructions.md", "AGENTS.md", "CLAUDE.md", "GEMINI.md")
 CONTEXT_DIRS = (".github/instructions", ".github/prompts", "_instructions", "_prompts", "_modes", "_agents")
 SCOPED_PREFIXES = (".github/instructions/", ".github/prompts/")
@@ -99,3 +101,37 @@ def discover_files(root: Path) -> List[ContextFile]:
             scope = "library"
         files.append(ContextFile(relative_path, text, front_matter, body, scope))
     return files
+
+
+def _always_on_tokens(files: List[ContextFile]) -> int:
+    return sum(estimate_tokens(file.text) for file in files if file.scope == "always-on")
+
+
+def _finding(rule: str, severity: str, path: str, message: str) -> Finding:
+    return Finding(rule, severity, path, message, f"{rule}:{path}")
+
+
+def check_sizes(files: List[ContextFile], budget: int) -> List[Finding]:
+    findings = []
+    for file in files:
+        lines = len(file.text.splitlines())
+        tokens = estimate_tokens(file.text)
+        if lines > MAX_FILE_LINES:
+            findings.append(_finding(
+                "file-too-long", "error", file.path,
+                f"{lines:,} lines exceed the {MAX_FILE_LINES:,}-line limit",
+            ))
+        if tokens > HEAVY_FILE_TOKENS:
+            findings.append(_finding(
+                "file-heavy", "warning", file.path,
+                f"About {tokens:,} tokens exceed the {HEAVY_FILE_TOKENS:,}-token threshold",
+            ))
+
+    always_on = _always_on_tokens(files)
+    if always_on > budget:
+        findings.append(Finding(
+            "always-on-heavy", "warning", "(always-on set)",
+            f"About {always_on:,} tokens load on every request; budget is {budget:,}",
+            "always-on-heavy:*",
+        ))
+    return findings
