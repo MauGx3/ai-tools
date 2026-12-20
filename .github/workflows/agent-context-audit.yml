@@ -1,0 +1,32 @@
+name: Agent context audit
+
+on:
+  pull_request:
+    branches: [ "main" ]
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: pip install -r scripts/requirements-dev.txt
+      - name: Run unit tests
+        run: pytest
+      - name: Audit agent context files
+        run: |
+          set +e
+          python scripts/audit_agent_context.py --baseline .github/agent-context-baseline.json --format markdown > audit.md
+          status=$?
+          cat audit.md >> "$GITHUB_STEP_SUMMARY"
+          cat audit.md
+          exit $status
