@@ -13,6 +13,7 @@ HEAVY_FILE_TOKENS = 5000
 ALWAYS_ON_FILES = (".github/copilot-instructions.md", "AGENTS.md", "CLAUDE.md", "GEMINI.md")
 CONTEXT_DIRS = (".github/instructions", ".github/prompts", "_instructions", "_prompts", "_modes", "_agents")
 SCOPED_PREFIXES = (".github/instructions/", ".github/prompts/")
+EXCLUDE_AGENTS = {"code-review", "coding-agent", "cloud-agent"}
 FRONT_MATTER_ENTRY = re.compile(r"^([A-Za-z0-9_-]+):\s*(.*)$")
 
 
@@ -134,4 +135,27 @@ def check_sizes(files: List[ContextFile], budget: int) -> List[Finding]:
             f"About {always_on:,} tokens load on every request; budget is {budget:,}",
             "always-on-heavy:*",
         ))
+    return findings
+
+
+def check_front_matter(files: List[ContextFile]) -> List[Finding]:
+    findings = []
+    for file in files:
+        fields = file.front_matter
+        if file.path.endswith(".instructions.md"):
+            if fields is None:
+                findings.append(_finding(
+                    "frontmatter-missing", "error", file.path,
+                    "No front matter, so applyTo cannot scope this file",
+                ))
+            elif "applyTo" not in fields:
+                findings.append(_finding(
+                    "applyto-missing", "warning", file.path,
+                    "Add an applyTo glob to scope this instruction file",
+                ))
+        if fields and "excludeAgent" in fields and fields["excludeAgent"] not in EXCLUDE_AGENTS:
+            findings.append(_finding(
+                "exclude-agent-invalid", "error", file.path,
+                "Use code-review, cloud-agent or coding-agent for excludeAgent",
+            ))
     return findings

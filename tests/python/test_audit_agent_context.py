@@ -86,3 +86,34 @@ def test_always_on_budget(tmp_path):
     assert findings[0].path == "(always-on set)"
     assert findings[0].severity == "warning"
     assert checker.check_sizes(files, budget=3000) == []
+
+
+def test_front_matter_rules(tmp_path):
+    write_file(tmp_path, "_instructions/a.instructions.md", "Body\n")
+    write_file(tmp_path, "_instructions/b.instructions.md", "---\ntitle: Example\n---\n")
+    write_file(tmp_path, "_instructions/c.instructions.md", "---\napplyTo: >\n  scripts/*.py\n---\n")
+    write_file(tmp_path, "_prompts/b.prompt.md", "Body\n")
+
+    files = checker.discover_files(tmp_path)
+    assert {
+        (finding.rule, finding.severity, finding.path)
+        for finding in checker.check_front_matter(files)
+    } == {
+        ("frontmatter-missing", "error", "_instructions/a.instructions.md"),
+        ("applyto-missing", "warning", "_instructions/b.instructions.md"),
+    }
+
+
+def test_exclude_agent_values(tmp_path):
+    for path, value in {
+        "_prompts/a.prompt.md": '"code-review"',
+        "_modes/b.md": "'coding-agent'",
+        "_agents/c.md": "review",
+        "_agents/d.md": "cloud-agent",
+    }.items():
+        write_file(tmp_path, path, f"---\nexcludeAgent: {value}\n---\n")
+
+    findings = checker.check_front_matter(checker.discover_files(tmp_path))
+    assert len(findings) == 1
+    assert findings[0].fingerprint == "exclude-agent-invalid:_agents/c.md"
+    assert findings[0].severity == "error"
