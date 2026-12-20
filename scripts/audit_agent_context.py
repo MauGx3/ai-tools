@@ -11,6 +11,7 @@ from typing import Dict, List, Optional, Set, Tuple
 
 MAX_FILE_LINES = 1000
 HEAVY_FILE_TOKENS = 5000
+MAX_SKILL_LINES = 500
 SHOUTING_THRESHOLD = 10
 MIN_DUPLICATE_WORDS = 50
 SHINGLE_SIZE = 5
@@ -30,6 +31,7 @@ LINK = re.compile(
     r"(?:[ \t]+(?:\"[^\"\n]*\"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*\)"
 )
 REPO_PATH = re.compile(r"[A-Za-z0-9_.\-/]+\.(?:md|py|yml|yaml|json|ts|js|toml|txt|rb|sh)")
+SKILL_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
 @dataclass(frozen=True)
@@ -255,5 +257,30 @@ def check_paths(files: List[ContextFile], root: Path) -> List[Finding]:
             findings.append(Finding(
                 "broken-path", "warning", file.path, f"Referenced path does not exist: {target}",
                 f"broken-path:{file.path}:{target}",
+            ))
+    return findings
+
+
+def check_skills(files: List[ContextFile]) -> List[Finding]:
+    findings = []
+    for file in files:
+        path = Path(file.path)
+        if path.name != "SKILL.md":
+            continue
+        fields = file.front_matter or {}
+        name = fields.get("name", "")
+        description = fields.get("description", "")
+        valid_name = 1 <= len(name) <= 64 and SKILL_NAME.fullmatch(name) and name == path.parent.name
+        if not valid_name or not 1 <= len(description) <= 1024:
+            findings.append(_finding(
+                "skill-frontmatter-invalid", "error", file.path,
+                "Use a lowercase, hyphen-separated name matching the directory (1–64 characters) "
+                "and a description (1–1,024 characters)",
+            ))
+        lines = len(file.body.splitlines())
+        if lines > MAX_SKILL_LINES:
+            findings.append(_finding(
+                "skill-too-long", "warning", file.path,
+                f"Body has {lines:,} lines; keep SKILL.md to {MAX_SKILL_LINES:,} body lines or fewer",
             ))
     return findings

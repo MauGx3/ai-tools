@@ -181,3 +181,46 @@ def test_broken_paths(tmp_path):
         (f"broken-path:{active}:../../etc/passwd.txt", "warning"),
         (f"broken-path:{active}:docs/missing.md", "warning"),
     ]
+
+
+def test_skill_frontmatter(tmp_path):
+    skills = {
+        "pdf-tools": ("pdf-tools", "Use this skill to read PDFs."),
+        "uppercase": ("PDF-Tools", "Description"),
+        "repeated-hyphens": ("pdf--tools", "Description"),
+        "different-directory": ("other-name", "Description"),
+        "a" * 65: ("a" * 65, "Description"),
+        "empty-description": ("empty-description", ""),
+        "long-description": ("long-description", "a" * 1025),
+        "a" * 64: ("a" * 64, "a" * 1024),
+    }
+    for directory, (name, description) in skills.items():
+        write_file(
+            tmp_path,
+            f"_instructions/skills/{directory}/SKILL.md",
+            f"---\nname: {name}\ndescription: '{description}'\n---\nBody\n",
+        )
+    missing = "_instructions/skills/missing/SKILL.md"
+    write_file(tmp_path, missing, "Missing front matter\n")
+
+    findings = checker.check_skills(checker.discover_files(tmp_path))
+    invalid = set(skills) - {"pdf-tools", "a" * 64}
+    expected_paths = {f"_instructions/skills/{directory}/SKILL.md" for directory in invalid}
+    assert sorted((finding.rule, finding.severity, finding.path) for finding in findings) == sorted(
+        ("skill-frontmatter-invalid", "error", path) for path in expected_paths | {missing}
+    )
+
+
+def test_skill_too_long(tmp_path):
+    too_long = "_instructions/skills/long/SKILL.md"
+    write_file(tmp_path, too_long, "---\nname: long\ndescription: Long example\n---\n" + "x\n" * 501)
+    write_file(
+        tmp_path,
+        "_instructions/skills/boundary/SKILL.md",
+        "---\nname: boundary\ndescription: Boundary example\n---\n" + "x\n" * 500,
+    )
+
+    findings = checker.check_skills(checker.discover_files(tmp_path))
+    assert [(finding.rule, finding.severity, finding.path) for finding in findings] == [
+        ("skill-too-long", "warning", too_long)
+    ]
