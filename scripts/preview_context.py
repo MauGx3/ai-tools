@@ -64,4 +64,14 @@ class Row:
 
 def select(files: list[ContextFile], paths: tuple[str, ...]) -> list[Row]:
     ordered = sorted(files, key=lambda source: source.path)
-    return [Row(source, None, ()) for source in ordered if source.scope == "always-on"]
+    rows = [Row(source, None, ()) for source in ordered if source.scope == "always-on"]
+    for source in ordered:
+        if source.scope != "scoped" or not source.path.startswith(".github/instructions/"):
+            continue
+        pattern = (source.front_matter or {}).get("applyTo")
+        if not pattern:
+            raise ValueError("missing instruction pattern")
+        _pattern_segments(pattern)
+        matched = tuple(path for path in paths if matches(pattern, path))
+        rows.append(Row(source, pattern, matched))
+    return rows

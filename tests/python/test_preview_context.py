@@ -54,3 +54,24 @@ def test_globals(tmp_path):
         ("AGENTS.md", None, ()),
         ("CLAUDE.md", None, ()),
     ]
+
+
+def test_scoped(tmp_path):
+    write_source(tmp_path, "AGENTS.md", "Global")
+    folder = ".github/instructions/"
+    for name, pattern in [("md", "**/*.md"), ("mcp", "mcp/**"), ("py", "*.py")]:
+        write_source(tmp_path, folder + name + ".md", f"---\napplyTo: '{pattern}'\n---\nRule")
+
+    paths = context.targets(["mcp/readme.md", "a.md", "mcp/readme.md"])
+    rows = context.select(discover_files(tmp_path)[::-1], paths)
+    assert [(row.source.path, row.pattern, row.matched) for row in rows] == [
+        ("AGENTS.md", None, ()),
+        (folder + "mcp.md", "mcp/**", ("mcp/readme.md",)),
+        (folder + "md.md", "**/*.md", ("a.md", "mcp/readme.md")),
+        (folder + "py.md", "*.py", ()),
+    ]
+
+    for metadata in ("Missing", "---\napplyTo: ''\n---\n", "---\napplyTo: '*.???'\n---\n"):
+        write_source(tmp_path, folder + "bad.md", metadata)
+        with pytest.raises(ValueError):
+            context.select(discover_files(tmp_path), paths)
