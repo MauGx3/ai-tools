@@ -169,3 +169,20 @@ def test_cli(tmp_path):
     write_source(root, "AGENTS.md", "Do not leak")
     write_source(root, ".github/instructions/bad.md", "---\napplyTo: '?'\n---\n")
     assert run("--format", "markdown", "x") == invalid
+
+
+def test_documented_preview():
+    root = Path(context.__file__).resolve().parents[1]
+    command = "python scripts/preview_context.py --budget 1000000 mcp/readme.md"
+    assert command in (root / "scripts/README.md").read_text(encoding="utf-8")
+    result = subprocess.run(
+        [sys.executable, "-B", *command.split()[1:]], cwd=root, capture_output=True, check=True
+    )
+    assert not result.stderr
+    data = json.loads(result.stdout)
+    assert list(data) == ["targets", "rows", "tokens", "budget", "fits"]
+    assert all(list(row) == ["path", "pattern", "matched"] for row in data["rows"])
+    assert {row["path"] for row in data["rows"] if row["matched"] == ["mcp/readme.md"]} == {
+        ".github/instructions/markdown.instructions.md",
+        ".github/instructions/mcp-tools.instructions.md",
+    }
