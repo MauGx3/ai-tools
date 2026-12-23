@@ -90,11 +90,27 @@ Requirements:
 
 ## Advanced Techniques
 
-### Temperature and Creativity Control
+### Sampling Settings (temperature, top_p, top_k)
 
-- **Low temperature (0.1-0.3)**: For factual, consistent responses
-- **Medium temperature (0.5-0.7)**: For balanced creativity and accuracy
-- **High temperature (0.8-1.0)**: For creative, varied outputs
+Tuning temperature by task no longer fits current frontier models. Leave the
+sampling settings at their defaults and steer the output with the prompt:
+say how consistent or varied the answer should be, and show examples.
+
+- **Claude**: Anthropic removed `temperature`, `top_p` and `top_k` in API
+  version `2026-10-21`, and a request with any of them returns an error.
+  Earlier API versions already rejected non-default values on Claude 4.7 and
+  later. See [API deprecations](https://platform.claude.com/docs/en/about-claude/model-deprecations).
+- **Gemini**: Google strongly recommends keeping the defaults on all Gemini 3.x
+  models, because lower temperatures can cause looping or weaker reasoning.
+  Gemini 4 and Gemini 3.6 and later ignore custom values and return a
+  deprecation warning. See the [Gemini 3 guide](https://ai.google.dev/gemini-api/docs/gemini-3)
+  and [troubleshooting](https://ai.google.dev/gemini-api/docs/troubleshooting).
+- **OpenAI**: reasoning models don't support temperature changes. Non-reasoning
+  models still accept `temperature` from 0 to 2, and OpenAI recommends changing
+  it or `top_p`, not both. See the [graders guide](https://developers.openai.com/api/docs/guides/graders)
+  and the [Responses API reference](https://developers.openai.com/api/reference/resources/responses/methods/create).
+
+Checked against these pages on 2026-12-23.
 
 ### Context Window Management
 
