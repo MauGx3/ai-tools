@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Preview and export repository instructions for planned edits."""
 
+import fnmatch
 import re
+from functools import cache
 
 
 def _segments(path: str) -> list[str]:
@@ -19,3 +21,32 @@ def targets(values: list[str]) -> tuple[str, ...]:
     for value in values:
         _segments(value)
     return tuple(sorted(set(values)))
+
+
+def _pattern_segments(pattern: str) -> list[str]:
+    parts = _segments(pattern)
+    if any(char in pattern for char in "[]{}?,!") or any(
+        "**" in part and part != "**" for part in parts
+    ):
+        raise ValueError("unsupported instruction pattern")
+    return parts
+
+
+def matches(pattern: str, target: str) -> bool:
+    parts = _pattern_segments(pattern)
+    names = _segments(target)
+
+    @cache
+    def match(i: int, j: int) -> bool:
+        if i == len(parts):
+            return j == len(names)
+        if parts[i] == "**":
+            return match(i + 1, j) or (j < len(names) and match(i, j + 1))
+        # Validation leaves only single stars as fnmatch metacharacters.
+        return (
+            j < len(names)
+            and fnmatch.fnmatchcase(names[j], parts[i])
+            and match(i + 1, j + 1)
+        )
+
+    return match(0, 0)
