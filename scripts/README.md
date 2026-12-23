@@ -19,6 +19,7 @@ See the [Agent context audit how-to](../docs/how-to/audit-agent-context-files.md
 Automated scanner for GitHub starred repositories. Fetches metadata and prepares data for AI-based analysis.
 
 **Features:**
+
 - Fetches all starred repositories via GitHub API
 - Extracts comprehensive metadata (language, topics, stars, watchers, etc.)
 - **NEW: Language breakdown** - Get percentage distribution of languages used
@@ -29,11 +30,13 @@ Automated scanner for GitHub starred repositories. Fetches metadata and prepares
 - Flexible output formats
 
 **Requirements:**
+
 - Python 3.8+
 - `requests` library: `pip install requests`
 - GitHub Personal Access Token (optional but recommended)
 
 **Basic Usage:**
+
 ```bash
 # Set your GitHub token
 export GITHUB_TOKEN="your_token_here"
@@ -52,6 +55,7 @@ python scan_starred_repos.py --username octocat --output octocat-stars.json
 ```
 
 **Command-Line Options:**
+
 - `--output`, `-o`: Output file path (default: stdout)
 - `--username`, `-u`: GitHub username (default: authenticated user)
 - `--token`, `-t`: GitHub token (or use GITHUB_TOKEN env var)
@@ -82,6 +86,7 @@ python scan_starred_repos.py --token ghp_xxxxx --output my-stars.json
 ```
 
 **Output Format:**
+
 ```json
 {
   "scan_date": "2024-01-15T10:30:00Z",
@@ -120,6 +125,7 @@ python scan_starred_repos.py --token ghp_xxxxx --output my-stars.json
 **Next Steps:**
 
 After scanning, use the [Repository Analyzer prompt](../_prompts/repository-analyzer.md) to generate:
+
 - Enhanced descriptions
 - Keywords and tags
 - Potential use cases
