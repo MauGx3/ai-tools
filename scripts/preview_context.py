@@ -2,10 +2,11 @@
 """Preview and export repository instructions for planned edits."""
 
 import fnmatch
+import json
 import re
 from dataclasses import dataclass
 
-from audit_agent_context import ContextFile
+from audit_agent_context import ContextFile, estimate_tokens
 
 
 def _segments(path: str) -> list[str]:
@@ -90,3 +91,29 @@ def render(rows: list[Row]) -> str:
         block = f"## {row.source.path}\n\n{row.source.text}"
         blocks.append(block if block.endswith("\n") else block + "\n")
     return "\n".join(blocks)
+
+
+def _bundle(rows: list[Row], budget: int) -> tuple[str, int]:
+    if budget <= 0:
+        raise ValueError("budget must be positive")
+    text = render(rows)
+    return text, estimate_tokens(text)
+
+
+def _metadata(rows: list[Row], paths: tuple[str, ...], budget: int, tokens: int) -> str:
+    data = {
+        "targets": paths,
+        "rows": [
+            {"path": row.source.path, "pattern": row.pattern, "matched": row.matched}
+            for row in rows
+        ],
+        "tokens": tokens,
+        "budget": budget,
+        "fits": tokens <= budget,
+    }
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n"
+
+
+def preview(rows: list[Row], paths: tuple[str, ...], budget: int) -> str:
+    _, tokens = _bundle(rows, budget)
+    return _metadata(rows, paths, budget, tokens)

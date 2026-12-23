@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 import preview_context as context
@@ -96,3 +98,28 @@ def test_deep_paths():
     prefix = "dir/" * 1000
     assert context.matches("**/*.md", prefix + "x.md")
     assert not context.matches("**/*.md", prefix + "x.py")
+
+
+def test_preview(tmp_path):
+    write_source(tmp_path, "AGENTS.md", "Go\n")
+    paths = ("lib/x.py",)
+    rows = context.select(discover_files(tmp_path), paths)
+    assert context.preview(rows, paths, 5) == (
+        '{"targets":["lib/x.py"],"rows":[{"path":"AGENTS.md","pattern":null,'
+        '"matched":[]}],"tokens":5,"budget":5,"fits":true}\n'
+    )
+    write_source(tmp_path, "CLAUDE.md", "🌐")
+    write_source(tmp_path, ".github/instructions/md.md", "---\napplyTo: '*.md'\n---\nSkip")
+    paths = ("lib/é.py",)
+    rows = context.select(discover_files(tmp_path), paths)
+    expected = "## AGENTS.md\n\nGo\n\n## CLAUDE.md\n\n🌐\n".encode()
+    tokens = (len(expected) + 3) // 4
+    for budget in (tokens, tokens - 1):
+        output = context.preview(rows, paths, budget)
+        assert "lib/é.py" in output and "🌐" not in output
+        data = json.loads(output)
+        assert data["tokens"] == tokens
+        assert data["fits"] is (budget == tokens)
+        assert data["rows"][-1] == {
+            "path": ".github/instructions/md.md", "pattern": "*.md", "matched": []
+        }
