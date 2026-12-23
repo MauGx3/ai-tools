@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Preview and export repository instructions for planned edits."""
 
+import argparse
 import fnmatch
 import json
 import re
+import sys
 from dataclasses import dataclass
+from pathlib import Path
 
-from audit_agent_context import ContextFile, estimate_tokens
+from audit_agent_context import ContextFile, discover_files, estimate_tokens
 
 
 def _segments(path: str) -> list[str]:
@@ -117,3 +120,38 @@ def _metadata(rows: list[Row], paths: tuple[str, ...], budget: int, tokens: int)
 def preview(rows: list[Row], paths: tuple[str, ...], budget: int) -> str:
     _, tokens = _bundle(rows, budget)
     return _metadata(rows, paths, budget, tokens)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--root", type=Path, default=Path("."), help="repository directory")
+    parser.add_argument("--budget", type=int, default=8000, help="estimated token limit (default 8000)")
+    parser.add_argument("--format", choices=("json", "markdown"), default="json",
+                        help="metadata preview (json) or complete export (markdown)")
+    parser.add_argument("targets", metavar="TARGET", nargs="+", help="planned repository-relative path")
+    args = parser.parse_args(argv)
+    if args.budget <= 0:
+        parser.error("--budget must be a positive integer")
+
+    try:
+        paths = targets(args.targets)
+        if not args.root.is_dir():
+            raise ValueError("invalid root")
+        rows = select(discover_files(args.root), paths)
+        text, tokens = _bundle(rows, args.budget)
+        if args.format == "json":
+            text = _metadata(rows, paths, args.budget, tokens)
+        elif tokens > args.budget:
+            sys.stderr.buffer.write(b"context exceeds budget\n")
+            return 1
+        output = text.encode("utf-8")
+    except (ValueError, OSError, RuntimeError):
+        sys.stderr.buffer.write(b"invalid context input\n")
+        return 2
+
+    sys.stdout.buffer.write(output)
+    return int(tokens > args.budget)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,4 +1,7 @@
 import json
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
@@ -123,3 +126,46 @@ def test_preview(tmp_path):
         assert data["rows"][-1] == {
             "path": ".github/instructions/md.md", "pattern": "*.md", "matched": []
         }
+
+
+def test_cli(tmp_path):
+    root = tmp_path / "checkout"
+    root.mkdir()
+
+    def run(*args):
+        result = subprocess.run(
+            [sys.executable, "-B", context.__file__, *args], cwd=root, capture_output=True
+        )
+        return result.returncode, result.stdout, result.stderr
+
+    assert run("--format", "markdown", "new") == (0, b"", b"")
+    write_source(tmp_path, "outside", "Outside")
+    (root / "CLAUDE.md").symlink_to(tmp_path / "outside")
+    write_source(root, "AGENTS.md", "Café\r\n")
+    expected = "## AGENTS.md\n\nCafé\r\n".encode()
+    tokens = (len(expected) + 3) // 4
+    code, out, err = run("--root", root, "é")
+    assert (code, err) == (0, b"")
+    assert json.loads(out)["budget"] == 8000
+    assert "é".encode() in out
+    assert run("--format", "markdown", "--budget", str(tokens), "x") == (0, expected, b"")
+    low = ("--budget", str(tokens - 1), "x")
+    assert run("--format", "markdown", *low) == (1, b"", b"context exceeds budget\n")
+    code, out, err = run(*low)
+    assert (code, err) == (1, b"")
+    assert json.loads(out)["fits"] is False
+    assert b"Caf" not in out
+
+    for args in ((), ("--bud", "7", "x"), ("--budget", "0", "x"), ("--format", "bad", "x")):
+        code, out, err = run(*args)
+        assert (code, out) == (2, b"")
+        assert b"usage:" in err
+
+    invalid = (2, b"", b"invalid context input\n")
+    assert run("--root", "AGENTS.md", "x") == invalid
+    assert run("../x") == invalid
+    (root / "AGENTS.md").write_bytes(b"\xff")
+    assert run("--format", "markdown", "x") == invalid
+    write_source(root, "AGENTS.md", "Do not leak")
+    write_source(root, ".github/instructions/bad.md", "---\napplyTo: '?'\n---\n")
+    assert run("--format", "markdown", "x") == invalid
