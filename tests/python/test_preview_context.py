@@ -90,3 +90,9 @@ def test_render(tmp_path):
     assert context.render(rows) == (
         "## AGENTS.md\n\nGo\n\n## .github/instructions/md.md\n\n" + text + "\n"
     )
+
+
+def test_deep_paths():
+    prefix = "dir/" * 1000
+    assert context.matches("**/*.md", prefix + "x.md")
+    assert not context.matches("**/*.md", prefix + "x.py")

@@ -4,7 +4,6 @@
 import fnmatch
 import re
 from dataclasses import dataclass
-from functools import cache
 
 from audit_agent_context import ContextFile
 
@@ -39,20 +38,26 @@ def matches(pattern: str, target: str) -> bool:
     parts = _pattern_segments(pattern)
     names = _segments(target)
 
-    @cache
-    def match(i: int, j: int) -> bool:
+    # Track visited states explicitly so long planned paths need no recursion.
+    pending = [(0, 0)]
+    visited = set()
+    while pending:
+        i, j = pending.pop()
+        if (i, j) in visited:
+            continue
+        visited.add((i, j))
         if i == len(parts):
-            return j == len(names)
+            if j == len(names):
+                return True
+            continue
         if parts[i] == "**":
-            return match(i + 1, j) or (j < len(names) and match(i, j + 1))
+            pending.append((i + 1, j))
+            if j < len(names):
+                pending.append((i, j + 1))
         # Validation leaves only single stars as fnmatch metacharacters.
-        return (
-            j < len(names)
-            and fnmatch.fnmatchcase(names[j], parts[i])
-            and match(i + 1, j + 1)
-        )
-
-    return match(0, 0)
+        elif j < len(names) and fnmatch.fnmatchcase(names[j], parts[i]):
+            pending.append((i + 1, j + 1))
+    return False
 
 
 @dataclass(frozen=True)
