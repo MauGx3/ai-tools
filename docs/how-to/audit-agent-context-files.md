@@ -21,6 +21,16 @@ python scripts/audit_agent_context.py
 python scripts/audit_agent_context.py --format json
 ```
 
+For a single line with the file count, total and new findings by severity, and the exit code, use `--format summary`. To see the output for an empty scan, run the audit against the tests directory.
+
+```bash
+python scripts/audit_agent_context.py --root tests --format summary
+```
+
+```text
+files=0 errors=0 warnings=0 new_errors=0 new_warnings=0 exit=0
+```
+
 The default report marks every finding as new. To match CI, supply the committed baseline. CI includes the report in the job summary and fails when it finds a new error. Use `--strict` to fail on new warnings too.
 
 ```bash

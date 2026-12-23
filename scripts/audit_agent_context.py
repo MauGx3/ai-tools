@@ -332,6 +332,15 @@ def _markdown_cell(text: str) -> str:
     return escape(text, quote=False).replace("\\", "\\\\").replace("|", r"\|")
 
 
+def render_summary(result: AuditResult, *, strict: bool = False) -> str:
+    summary = _summary(result)
+    return (
+        f"files={len(result.files)} errors={summary['errors']} warnings={summary['warnings']} "
+        f"new_errors={summary['new_errors']} new_warnings={summary['new_warnings']} "
+        f"exit={_exit_code(summary, strict)}"
+    )
+
+
 def render_markdown(result: AuditResult, *, strict: bool = False) -> str:
     total_bytes = _total_bytes(result)
     always_on_count = sum(file.scope == "always-on" for file in result.files)
@@ -411,9 +420,10 @@ def _write_baseline(path: Path, findings: List[Finding]) -> None:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
+    renderers = {"markdown": render_markdown, "json": render_json, "summary": render_summary}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd(), help="repository root (default: current directory)")
-    parser.add_argument("--format", choices=("markdown", "json"), default="markdown", help="report format")
+    parser.add_argument("--format", choices=renderers, default="markdown", help="report format")
     parser.add_argument("--baseline", type=Path, help="baseline JSON file")
     parser.add_argument("--write-baseline", type=Path, help="write all current findings to a baseline JSON file")
     parser.add_argument("--always-on-budget", type=int, default=DEFAULT_ALWAYS_ON_BUDGET,
@@ -444,7 +454,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"Cannot complete audit: {error}", file=sys.stderr)
         return 2
 
-    render = render_json if args.format == "json" else render_markdown
+    render = renderers[args.format]
     print(render(result, strict=args.strict))
     return _exit_code(_summary(result), args.strict)
 
