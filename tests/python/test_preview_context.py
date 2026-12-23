@@ -75,3 +75,18 @@ def test_scoped(tmp_path):
         write_source(tmp_path, folder + "bad.md", metadata)
         with pytest.raises(ValueError):
             context.select(discover_files(tmp_path), paths)
+
+
+def test_render(tmp_path):
+    assert context.render([]) == ""
+    write_source(tmp_path, "AGENTS.md", "Go\n")
+    paths = ("a.md",)
+    assert context.render(context.select(discover_files(tmp_path), paths)) == "## AGENTS.md\n\nGo\n"
+
+    text = "---\r\napplyTo: '**/*.md'\r\n---\r\nCafé"
+    write_source(tmp_path, ".github/instructions/md.md", text)
+    write_source(tmp_path, ".github/instructions/py.md", "---\napplyTo: '*.py'\n---\nSkip")
+    rows = context.select(discover_files(tmp_path), paths)
+    assert context.render(rows) == (
+        "## AGENTS.md\n\nGo\n\n## .github/instructions/md.md\n\n" + text + "\n"
+    )

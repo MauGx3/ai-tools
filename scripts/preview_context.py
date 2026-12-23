@@ -75,3 +75,13 @@ def select(files: list[ContextFile], paths: tuple[str, ...]) -> list[Row]:
         matched = tuple(path for path in paths if matches(pattern, path))
         rows.append(Row(source, pattern, matched))
     return rows
+
+
+def render(rows: list[Row]) -> str:
+    blocks = []
+    for row in rows:
+        if row.pattern is not None and not row.matched:
+            continue
+        block = f"## {row.source.path}\n\n{row.source.text}"
+        blocks.append(block if block.endswith("\n") else block + "\n")
+    return "\n".join(blocks)
