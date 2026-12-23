@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const BASE = process.env.PAGE_URL || 'https://maugx3.github.io/ai-tools';
+const BASE = (process.env.PAGE_URL || 'https://maugx3.github.io/ai-tools').replace(/\/+$/, '');
 
 test.describe('AI Tools site', () => {
     test('home page loads', async ({ page }) => {
@@ -52,34 +52,39 @@ test.describe('AI Tools site', () => {
         const docsLink = page.locator('a', { hasText: 'Documentation' }).first();
         await docsLink.click();
         await expect(page).toHaveURL(/\/docs\//);
-        await expect(page.locator('h2', { hasText: 'Documentation' })).toBeVisible();
+        await expect(page.getByRole('heading', { level: 2, name: 'Documentation', exact: true })).toBeVisible();
     });
 
     test('individual collection items are accessible', async ({ page }) => {
-        // Check if a prompt item is accessible
-        await page.goto(BASE + '/prompts/');
-        const promptLink = page.locator('a', { hasText: 'Code Review Assistant' }).first();
-        if (await promptLink.count() > 0) {
-            await promptLink.click();
-            await expect(page).toHaveURL(/code-review-assistant/);
-            await expect(page.locator('h1')).toBeVisible();
-        }
+        const items = [
+            {
+                collection: '/prompts/',
+                slug: 'code-review-assistant',
+                title: 'Code Review Assistant',
+                heading: 'Review Focus Areas',
+            },
+            {
+                collection: '/instructions/',
+                slug: 'performance-python-instructions',
+                title: 'Performance Python.instructions',
+                heading: 'General Instructions for Python Performance',
+            },
+            {
+                collection: '/modes/',
+                slug: 'research-assistant',
+                title: 'Research Assistant Mode',
+                heading: 'Mode Configuration',
+            },
+        ];
 
-        // Check if an instruction item is accessible
-        await page.goto(BASE + '/instructions/');
-        const instructionLink = page.locator('a').filter({ hasText: /python/i }).first();
-        if (await instructionLink.count() > 0) {
-            await instructionLink.click();
-            await expect(page.locator('h1')).toBeVisible();
-        }
-
-        // Check if a mode item is accessible
-        await page.goto(BASE + '/modes/');
-        const modeLink = page.locator('a', { hasText: 'Research Assistant' }).first();
-        if (await modeLink.count() > 0) {
-            await modeLink.click();
-            await expect(page).toHaveURL(/research-assistant/);
-            await expect(page.locator('h1')).toBeVisible();
+        const main = page.getByRole('main');
+        for (const { collection, slug, title, heading } of items) {
+            await page.goto(BASE + collection);
+            // Items can appear in both the category list and the full collection.
+            await main.getByRole('link', { name: title, exact: true }).first().click();
+            await expect(page).toHaveURL(BASE + collection + slug + '/');
+            await expect(page).toHaveTitle(title + ' | AI Tools Collection');
+            await expect(main.getByRole('heading', { level: 2, name: heading, exact: true })).toBeVisible();
         }
     });
 
