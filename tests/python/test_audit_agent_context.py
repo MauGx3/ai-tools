@@ -276,6 +276,32 @@ def test_render_summary(tmp_path):
     )
 
 
+def test_summary_cli(tmp_path, capsys):
+    args = ["--root", str(tmp_path), "--format", "summary"]
+    baseline = str(tmp_path / "baseline.json")
+    bad = write_file(tmp_path, "_instructions/a.instructions.md", "Body\n")
+    write_file(tmp_path, "_instructions/b.instructions.md", "---\n---\n")
+
+    def check_report(options, counts, expected_exit):
+        status = checker.main(args + options)
+        assert status == expected_exit
+        assert capsys.readouterr() == (f"{counts} exit={status}\n", "")
+
+    check_report([], "files=2 errors=1 warnings=1 new_errors=1 new_warnings=1", 1)
+    assert checker.main(args + ["--write-baseline", baseline]) == 0
+    assert capsys.readouterr() == ("", "")
+    check_report(
+        ["--baseline", baseline, "--strict"],
+        "files=2 errors=1 warnings=1 new_errors=0 new_warnings=0",
+        0,
+    )
+
+    bad.unlink()
+    warning_only = "files=1 errors=0 warnings=1 new_errors=0 new_warnings=1"
+    check_report([], warning_only, 0)
+    check_report(["--strict"], warning_only, 1)
+
+
 def test_exit_codes(tmp_path, capsys):
     root = ["--root", str(tmp_path)]
     baseline_path = tmp_path / ".github/agent-context-baseline.json"
