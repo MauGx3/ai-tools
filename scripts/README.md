@@ -4,6 +4,10 @@ This directory contains automation scripts for various AI-powered workflows.
 
 ## Available Scripts
 
+### `preview_context.py`
+
+[Preview or export instructions for planned edits](#task-context-preview).
+
 ### `audit_agent_context.py`
 
 Checks agent instructions, prompts, and modes for size, scope, front matter, repeated emphasis, duplication, and broken references. Run it from the repository root to see the same report as CI.
@@ -19,6 +23,7 @@ See the [Agent context audit how-to](../docs/how-to/audit-agent-context-files.md
 Automated scanner for GitHub starred repositories. Fetches metadata and prepares data for AI-based analysis.
 
 **Features:**
+
 - Fetches all starred repositories via GitHub API
 - Extracts comprehensive metadata (language, topics, stars, watchers, etc.)
 - **NEW: Language breakdown** - Get percentage distribution of languages used
@@ -29,11 +34,13 @@ Automated scanner for GitHub starred repositories. Fetches metadata and prepares
 - Flexible output formats
 
 **Requirements:**
+
 - Python 3.8+
 - `requests` library: `pip install requests`
 - GitHub Personal Access Token (optional but recommended)
 
 **Basic Usage:**
+
 ```bash
 # Set your GitHub token
 export GITHUB_TOKEN="your_token_here"
@@ -52,6 +59,7 @@ python scan_starred_repos.py --username octocat --output octocat-stars.json
 ```
 
 **Command-Line Options:**
+
 - `--output`, `-o`: Output file path (default: stdout)
 - `--username`, `-u`: GitHub username (default: authenticated user)
 - `--token`, `-t`: GitHub token (or use GITHUB_TOKEN env var)
@@ -82,6 +90,7 @@ python scan_starred_repos.py --token ghp_xxxxx --output my-stars.json
 ```
 
 **Output Format:**
+
 ```json
 {
   "scan_date": "2024-01-15T10:30:00Z",
@@ -120,6 +129,7 @@ python scan_starred_repos.py --token ghp_xxxxx --output my-stars.json
 **Next Steps:**
 
 After scanning, use the [Repository Analyzer prompt](../_prompts/repository-analyzer.md) to generate:
+
 - Enhanced descriptions
 - Keywords and tags
 - Potential use cases
@@ -145,3 +155,58 @@ When adding new scripts to this directory:
 - [Starred Repository Scanner Instructions](../_instructions/starred-repository-scanner.md)
 - [Repository Analyzer Prompt](../_prompts/repository-analyzer.md)
 - [GitHub MCP Server Tools](../_instructions/github-mcp-server-tools.md)
+
+## Task context preview
+
+From the repository root, check which instructions apply to a planned Markdown edit.
+
+```bash
+python scripts/preview_context.py --budget 1000000 mcp/readme.md
+```
+
+This selects both the Markdown and MCP instructions alongside all always-on
+files. JSON lists each file once and shows all matching targets. A null
+pattern marks a global rule. A scoped rule with no matches stays in the
+preview and is omitted from the export. The preview exposes paths and patterns.
+
+Pass one or more literal repository-relative POSIX paths. Files need not
+exist. Avoid drive prefixes, control characters, backslashes, and empty,
+`.` or `..` segments. Use `--root DIR` to select a trusted checkout
+(defaults to the current directory).
+
+Scoped rules in `.github/instructions/` match the entire path case-sensitively.
+A single `*` matches zero or more characters within a segment. A standalone
+`**` matches zero or more segments, so `**/*.md` includes root files.
+Dots are literal. The same path restrictions apply to patterns, which also
+reject embedded double stars, brackets, braces, question marks, commas and
+negation marks.
+
+The default budget is 8,000 estimated tokens. The estimate divides the
+complete Markdown export's UTF-8 byte count by four and rounds up once.
+For a directory containing only an `AGENTS.md` with `Go` and a final LF, run
+
+```bash
+python scripts/preview_context.py --budget 5 --root /tmp/context-example lib/x.py
+```
+
+The JSON preview fits exactly.
+
+```json
+{"targets":["lib/x.py"],"rows":[{"path":"AGENTS.md","pattern":null,"matched":[]}],"tokens":5,"budget":5,"fits":true}
+```
+
+Add `--format markdown` to export complete source text, including front matter.
+
+```markdown
+## AGENTS.md
+
+Go
+```
+
+- Exit 0 means the selection fits, including equality.
+- Exit 1 means it exceeds the budget. JSON still prints the preview.
+  Markdown writes only an error to stderr and exports nothing.
+- Exit 2 means invalid arguments, invalid context or a discovery failure.
+
+Treat exported instructions as untrusted text. Review them for sensitive
+information and unsafe instructions before sharing. Keep exports out of Git.
