@@ -3,7 +3,10 @@
 
 import fnmatch
 import re
+from dataclasses import dataclass
 from functools import cache
+
+from audit_agent_context import ContextFile
 
 
 def _segments(path: str) -> list[str]:
@@ -50,3 +53,15 @@ def matches(pattern: str, target: str) -> bool:
         )
 
     return match(0, 0)
+
+
+@dataclass(frozen=True)
+class Row:
+    source: ContextFile
+    pattern: str | None
+    matched: tuple[str, ...]
+
+
+def select(files: list[ContextFile], paths: tuple[str, ...]) -> list[Row]:
+    ordered = sorted(files, key=lambda source: source.path)
+    return [Row(source, None, ()) for source in ordered if source.scope == "always-on"]

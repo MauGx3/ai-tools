@@ -1,6 +1,7 @@
 import pytest
 
 import preview_context as context
+from audit_agent_context import discover_files
 
 
 def test_targets():
@@ -32,3 +33,24 @@ def test_matches():
             context.matches(pattern, "a")
     with pytest.raises(ValueError):
         context.matches("**", "../x")
+
+
+def write_source(root, path, text):
+    source = root / path
+    source.parent.mkdir(parents=True, exist_ok=True)
+    source.write_bytes(text.encode("utf-8"))
+
+
+def test_globals(tmp_path):
+    write_source(tmp_path, "CLAUDE.md", "Guidance")
+    write_source(tmp_path, "AGENTS.md", "Rules")
+    write_source(tmp_path, ".github/instructions/all.md", "---\napplyTo: '**'\n---\n")
+    write_source(tmp_path, "_instructions/example.md", "Library")
+    write_source(tmp_path, ".github/prompts/example.md", "---\napplyTo: '**'\n---\n")
+
+    rows = context.select(discover_files(tmp_path)[::-1], ("x.md",))
+    assert [(row.source.path, row.pattern, row.matched) for row in rows] == [
+        (".github/instructions/all.md", None, ()),
+        ("AGENTS.md", None, ()),
+        ("CLAUDE.md", None, ()),
+    ]
