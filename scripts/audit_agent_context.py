@@ -332,6 +332,15 @@ def _markdown_cell(text: str) -> str:
     return escape(text, quote=False).replace("\\", "\\\\").replace("|", r"\|")
 
 
+def render_summary(result: AuditResult, *, strict: bool = False) -> str:
+    summary = _summary(result)
+    return (
+        f"files={len(result.files)} errors={summary['errors']} warnings={summary['warnings']} "
+        f"new_errors={summary['new_errors']} new_warnings={summary['new_warnings']} "
+        f"exit={_exit_code(summary, strict)}"
+    )
+
+
 def render_markdown(result: AuditResult, *, strict: bool = False) -> str:
     total_bytes = _total_bytes(result)
     always_on_count = sum(file.scope == "always-on" for file in result.files)

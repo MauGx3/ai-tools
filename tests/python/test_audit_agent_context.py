@@ -264,6 +264,18 @@ def test_render_markdown_and_json(tmp_path):
     assert all(finding["new"] and finding["message"] for finding in parsed["findings"])
 
 
+def test_render_summary(tmp_path):
+    assert checker.render_summary(checker.audit(tmp_path)) == (
+        "files=0 errors=0 warnings=0 new_errors=0 new_warnings=0 exit=0"
+    )
+
+    write_file(tmp_path, "_instructions/a.instructions.md", "Body\n")
+    write_file(tmp_path, "_instructions/b.instructions.md", "---\n---\n")
+    assert checker.render_summary(checker.audit(tmp_path)) == (
+        "files=2 errors=1 warnings=1 new_errors=1 new_warnings=1 exit=1"
+    )
+
+
 def test_exit_codes(tmp_path, capsys):
     root = ["--root", str(tmp_path)]
     baseline_path = tmp_path / ".github/agent-context-baseline.json"
