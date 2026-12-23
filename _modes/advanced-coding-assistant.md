@@ -23,7 +23,7 @@ Provide thoughtful, comprehensive responses with examples when helpful.
 ```
 
 ### Recommended Settings
-- **Temperature**: 0.2 (for consistent, logical responses)
+- **Sampling**: Keep the model's default temperature and steer consistency with the prompt. Current Claude, Gemini and OpenAI reasoning models don't support tuning it; see the Sampling Settings section of `docs/guides/prompt-engineering-best-practices.md`.
 - **Max Tokens**: 4000+ (for detailed explanations)
 - **Context Window**: Use maximum available for complex codebases
 

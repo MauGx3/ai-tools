@@ -3,9 +3,9 @@
 ## Prompt Identification
 
 - **Name**: Personal Finance Project default prompt
-- **Version**: 0.5
+- **Version**: 0.6
 - **Created By**: MauGx3
-- **Last Modified**: 2025-09-12
+- **Last Modified**: 2026-12-23
 - **Category**: Web and desktop app
 
 ## Purpose and Goals
@@ -18,10 +18,8 @@
 
 - **Target Model**: GitHub Copilot
 - **Parameters**:
-  - Temperature: 0.5
   - Token Limit: 4000 tokens
-  - Top-K: N/A
-  - Top-P: N/A
+  - Sampling: Model defaults. Don't set temperature, Top-K or Top-P; see the Sampling Settings section of `docs/guides/prompt-engineering-best-practices.md`.
 
 ## S.C.A.F.F. Structure
 
@@ -58,7 +56,6 @@ This code will be mostly deployed as a Docker container, so there should be a fo
 
 - **For Security-Critical Components**:
 
-  - Set temperature: 0.0-0.2
   - Include explicit security requirements
   - Request detailed documentation of security measures
 - **For Performance-Sensitive Components**:
