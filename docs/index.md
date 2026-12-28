@@ -13,6 +13,9 @@ Detailed tutorials and walkthroughs for various AI tool workflows.
 - [Getting Started Guide](guides/getting-started.md) - New to AI tools? Start here
 - [Starred Repository Scanner](guides/starred-repository-scanner.md) - Scan and analyze your GitHub starred repositories
 - [Working with Coding Agents in Late 2026](guides/working-with-coding-agents-late-2026.md) - What current research says about context files, instructions and skills
+- [Token Counts and Lean Prompts](guides/token-counts-and-lean-prompts.md) - Real counts, caching and effort for the Claude 5.6 models
+- [Plans for Coding Agents](guides/plans-for-coding-agents.md) - Write a plan that an agent can carry out
+- [Model Setups for Coding Agents](guides/model-setups-for-coding-agents.md) - Split work between Opus, Sonnet and Haiku
 - [Prompt Engineering Guide](guides/prompt-engineering.md) - Learn to write effective prompts
 - [Workflow Optimization Guide](guides/workflow-optimization.md) - Maximize your productivity
 - [Integration Guide](guides/integration.md) - Integrate AI tools into your existing workflow
@@ -20,6 +23,8 @@ Detailed tutorials and walkthroughs for various AI tool workflows.
 ## 📖 References
 Quick reference materials and cheat sheets.
 
+- [Status of Common Prompting Rules](reference/prompting-rules-status.md) - Which habits still hold for current models
+- [Field Notes Map](reference/field-notes-map.md) - Every piece of agent advice with its label and review date
 - [Prompt Templates](references/prompt-templates.md) - Ready-to-use prompt templates
 - [Model Comparison](references/model-comparison.md) - Compare different AI models
 - [Best Practices Checklist](references/best-practices.md) - Quick reference for best practices

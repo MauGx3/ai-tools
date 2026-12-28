@@ -36,23 +36,26 @@ This guide covers proven techniques for creating effective AI prompts that consi
 
 ### Role-Based Prompting
 
+One sentence of role in the system prompt focuses behavior and tone. Keep it
+short, because the specifics of the task still do most of the work.
+
 ```
-You are a [specific role] with [X years] of experience in [domain].
-Your expertise includes [specific skills/knowledge areas].
+You are a [specific role] with experience in [skills or knowledge areas].
 ```
 
 **Example:**
 
 ```
-You are a senior software architect with 15 years of experience in
-distributed systems. Your expertise includes microservices design,
-scalability patterns, and cloud architecture.
+You are a senior software architect who designs distributed systems in the cloud.
 ```
 
 ### Ask for verifiable results
 
 Specify the decision, constraints and evidence you need. For reasoning models,
 [OpenAI recommends direct prompts](https://developers.openai.com/api/docs/guides/reasoning-best-practices/).
+Let the model say it does not know, and ask it to mark facts it could not verify.
+[Status of common prompting rules](../reference/prompting-rules-status.md) says which
+older habits still hold and which changed, such as "think step by step".
 
 ```
 Choose the lowest-cost plan that meets the uptime requirement.
@@ -80,7 +83,8 @@ both read on 2026-12-27.
 
 ### Few-Shot Learning
 
-Provide examples of desired input/output pairs:
+Provide a few varied examples of desired input/output pairs. For Claude, wrap
+each one in `<example>` tags so the model can tell it from an instruction:
 
 ```
 Here are some examples of the format I want:
