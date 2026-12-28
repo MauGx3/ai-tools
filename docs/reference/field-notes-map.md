@@ -7,7 +7,7 @@ description: "Where each piece of agent advice lives in this repository, with it
 
 The advice about coding agents in this repository also exists as a private page of field notes. This map lists every item on that page, says where to find it here, and shows when it needs another look.
 
-Last matched with the page: 2026-12-28
+Last matched with the page: 2026-12-27
 
 ## How to read it
 
@@ -129,7 +129,7 @@ Last matched with the page: 2026-12-28
 | `models-3` | Haiku searches, fresh review closes | Reading | 2026-12-20 | 2027-01-20 | inst, adv | [The two setups](../guides/model-setups-for-coding-agents.md#the-two-setups) | 851ee2c4ab |
 | `models-4` | When a subagent helps | Checked | 2026-12-27 | 2027-01-27 | ccb | [Before you choose](../guides/model-setups-for-coding-agents.md#what-to-know-before-you-choose), [Checking work](../guides/working-with-coding-agents-late-2026.md#give-the-agent-ways-to-check-its-own-work) | 31dad0fcb7 |
 | `models-5` | Threads model in project settings | Checked | 2026-12-27 | 2027-01-27 | art, ccj | [Before you choose](../guides/model-setups-for-coding-agents.md#what-to-know-before-you-choose) | 4cc1adc564 |
-| `compare` | Comparison of the two model setups | | | | | [The two setups](../guides/model-setups-for-coding-agents.md#the-two-setups) | d712b0ae35 |
+| `compare` | Comparison of the two model setups | | | | | [The two setups](../guides/model-setups-for-coding-agents.md#the-two-setups) | debf988e90 |
 
 ## Outdated
 
@@ -164,7 +164,7 @@ Last matched with the page: 2026-12-28
 | `post-context-files` | Context files steer agents | | | 2027-03-23 | | [Evidence](../guides/working-with-coding-agents-late-2026.md#what-the-evidence-says-about-context-files), [This repository](../guides/working-with-coding-agents-late-2026.md#how-this-repository-measures-up) | 75c4705e36 |
 | `post-writing-instructions` | Write instructions calmly | | | 2027-01-23 | | [Right altitude](../guides/working-with-coding-agents-late-2026.md#write-instructions-at-the-right-altitude), [Calm tone](../guides/working-with-coding-agents-late-2026.md#use-a-calm-tone-not-shouting), [Always-on context](../guides/working-with-coding-agents-late-2026.md#keep-always-on-context-small) | 9ae4a88efd |
 | `post-plans` | Plans an agent can carry out | | | 2027-03-23 | | [Plan reader](../guides/plans-for-coding-agents.md#write-for-a-reader-who-starts-cold), [Plan rules](../guides/plans-for-coding-agents.md#rules-for-the-plan), [Hand-off](../guides/plans-for-coding-agents.md#hand-it-over-as-a-file) | 4483c8fe26 |
-| `post-orchestration` | Expensive models think, cheap models type | | | 2027-01-23 | | [The two setups](../guides/model-setups-for-coding-agents.md#the-two-setups), [Before you choose](../guides/model-setups-for-coding-agents.md#what-to-know-before-you-choose) | 402beccce0 |
+| `post-orchestration` | Expensive models think, cheap models type | | | 2027-01-23 | | [The two setups](../guides/model-setups-for-coding-agents.md#the-two-setups), [Before you choose](../guides/model-setups-for-coding-agents.md#what-to-know-before-you-choose) | 056ab311af |
 | `post-context-budget` | What loads every turn is paid every turn | | | 2027-01-23 | | [Always-on context](../guides/working-with-coding-agents-late-2026.md#keep-always-on-context-small), [Cost](../guides/working-with-coding-agents-late-2026.md#watch-the-cost), [Skills](../guides/working-with-coding-agents-late-2026.md#package-reusable-know-how-as-skills) | e9f208c38d |
 | `post-skills` | Load know-how on demand | | | 2027-03-23 | | [Skills](../guides/working-with-coding-agents-late-2026.md#package-reusable-know-how-as-skills) | b8109c1847 |
 | `post-review` | Machines and a fresh pair of eyes | | | 2027-06-23 | | [Checking work](../guides/working-with-coding-agents-late-2026.md#give-the-agent-ways-to-check-its-own-work) | f491720455 |
@@ -173,15 +173,14 @@ Last matched with the page: 2026-12-28
 | `post-open-questions` | Open questions | | | 2027-03-23 | | [Open questions](../guides/working-with-coding-agents-late-2026.md#open-questions-and-cheap-experiments) | 782a320659 |
 | `post-token-estimates` | Token estimates | | | 2027-01-23 | | [Counting](../guides/token-counts-and-lean-prompts.md#count-with-the-endpoint-not-with-a-guess), [Estimates](../guides/token-counts-and-lean-prompts.md#how-far-off-an-estimate-is), [Prices](../guides/token-counts-and-lean-prompts.md#cut-cost-in-this-order) | 8bb035c413 |
 | `post-shelf` | Saved articles | | | 2027-03-23 | | [Saved articles](https://github.com/MauGx3/ai-tools/tree/main/_thoughts/third-party) | bb3e773181 |
-| `post-sources` | All sources | | | | | [Sources](#sources) | 4b2412e115 |
+| `post-sources` | All sources | | | | | [Sources](#sources) | 5a23e36f6f |
 | `block-open-items` | Personal to-do list | | | | | Kept private | private |
-| `block-maintenance` | Review dates and steps | | | | | [Keep in step](#keep-this-map-in-step) | 6daeaf5e0f |
+| `block-maintenance` | Review dates and steps | | | | | [Keep in step](#keep-this-map-in-step) | 60d23be802 |
 
 ## Where the repository differs on purpose
 
-- **Advisor.** The page treats `claude --advisor` as a live, experimental option that must rank above the main model. The documentation read on 2026-12-28 says that it is deprecated, switches off from 2027-01-05, and must rank at or above the main model. [Model setups](../guides/model-setups-for-coding-agents.md#the-two-setups) follows the documentation.
 - **Counting server tools.** The page marks this limit as unverified. The token counting documentation confirms it, so [the guide](../guides/token-counts-and-lean-prompts.md#count-with-the-endpoint-not-with-a-guess) cites it.
-- **This repository's own numbers.** They were measured again on 2026-12-28 for [this section](../guides/working-with-coding-agents-late-2026.md#how-this-repository-measures-up).
+- **This repository's own numbers.** They were measured again on 2026-12-27 for [this section](../guides/working-with-coding-agents-late-2026.md#how-this-repository-measures-up).
 
 The page also holds personal to-dos, personal instructions, and notes about private projects and conversations. Those stay out of this public repository.
 
@@ -223,7 +222,7 @@ A post has one print for its whole text, so a small edit marks the whole post. R
 
 ### Review log
 
-- **2026-12-28:** map created, and all items matched. The advisor, the server-tool limit and this repository's numbers were checked again. Other items keep the dates of their last check.
+- **2026-12-27:** map created, and all items matched. The advisor, the server-tool limit and this repository's numbers were checked again. Other items keep the dates of their last check.
 - **2026-12-27:** advice on enforcement and unattended runs added from Lydia Hallie's article and the Claude Code documentation.
 - **2026-12-23:** first review of the older prompting advice. Temperature tuning retired for Claude, role lines confirmed, "think step by step" narrowed. Token measurements and 5.6 prices added.
 

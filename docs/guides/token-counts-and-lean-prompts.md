@@ -21,7 +21,7 @@ Claude's own count comes from the token counting endpoint:
 - **Free, with its own limit.** Counting costs nothing. Its rate limit is separate from sending messages: 5,000, 10,000 or 20,000 requests a minute by usage tier \[1\].
 - **Still an estimate.** The count can differ from the billed input by a small amount. It may include tokens that Anthropic adds itself, which you are not billed for \[1\].
 - **Per model.** Claude 4.7 and later use a newer tokenizer that turns the same text into about 30% more tokens \[1\]\[2\]. The Opus 5.6 migration guide says up to about 35% when you come from Opus 4.6 or older, and tells you to check client-side estimates against token counting \[4\].
-- **Not for every request.** A request with server tools, such as web search, returns an error, so read those tokens from the usage of a real response \[1\]. The advisor tool is the exception. This point was read on 2026-12-28.
+- **Not for every request.** A request with server tools, such as web search, returns an error, so read those tokens from the usage of a real response \[1\]. The advisor tool is the exception. This point was read on 2026-12-27.
 
 ```bash
 ant messages count-tokens --model claude-opus-5-6 \

@@ -273,10 +273,10 @@ exit 2                                         # only 2 sends Claude back; 1 let
 
 ## How this repository measures up
 
-Measured on 2026-12-28 at commit `4f939f2` with `python scripts/audit_agent_context.py --baseline .github/agent-context-baseline.json`, using the bytes-divided-by-4 estimate:
+Measured on 2026-12-27 at commit `4f939f2` with `python scripts/audit_agent_context.py --baseline .github/agent-context-baseline.json`, using the bytes-divided-by-4 estimate:
 
 - **Always-on context for Copilot** is one file, `.github/copilot-instructions.md`, at 925 bytes or about 232 tokens. On 2026-12-17 it was three files, about 26,400 bytes or 6,600 tokens. Commit `6d47013` made the cut on 2026-12-20. Nobody has measured whether agents do better or worse since then.
-- **Claude Code gets no project instructions.** The repository has no root `CLAUDE.md` or `AGENTS.md`, so Claude Code starts without the test and audit commands. [Pull request 57](https://github.com/MauGx3/ai-tools/pull/57) proposes an `AGENTS.md`.
+- **Claude Code got no project instructions at that commit.** The repository had no root `CLAUDE.md` or `AGENTS.md`, so Claude Code started without the test and audit commands. [Pull request 57](https://github.com/MauGx3/ai-tools/pull/57) is the change that adds an `AGENTS.md`.
 - **The audit** reports 1 error and 18 warnings, none of them new.
 - **All-caps emphasis** is heaviest in the `tasksync` file (44 words), `task-implementation` (16) and the accessibility instructions (10). The counts include acronyms, so they overstate shouting.
 - **Largest instruction files:** the GitHub Actions CI/CD instructions (52,602 bytes, 607 lines) and the Docker containerization instructions (35,915 bytes). Neither is over GitHub's 1,000-line guidance \[5\].
@@ -313,7 +313,7 @@ Use this before adding or changing a context, instruction, prompt or skill file:
 
 ## Open questions and cheap experiments
 
-The evidence behind this guide is one large study, one small one and vendor advice. These experiments are small enough for a weekend in this repository. Status as of 2026-12-28.
+The evidence behind this guide is one large study, one small one and vendor advice. These experiments are small enough for a weekend in this repository. Status as of 2026-12-27.
 
 | Question | Experiment | Status |
 | --- | --- | --- |
@@ -331,7 +331,7 @@ Write each experiment's tasks and grading into the repository before you run it,
 
 ## Sources
 
-Sources 1 to 9 were read on 2026-12-17, sources 10 to 19 on 2026-12-27, and sources 20 to 22 on 2026-12-28.
+Sources 1 to 9 were read on 2026-12-17, and sources 10 to 22 on 2026-12-27.
 
 1. Gloaguen, Mündler-Sasahara, Müller, Raychev and Vechev, "Evaluating AGENTS.md: Are Repository-Level Context Files Helpful for Coding Agents?", ICLR 2026, arXiv:2602.11988 (v1 February 2026, v3 September 2026). [arxiv.org/abs/2602.11988](https://arxiv.org/abs/2602.11988)
 2. Khatri, "Do Context Files Help Coding Agents? A Two-Agent Ablation Study on Real Repositories", arXiv:2607.27250, July 2026. [arxiv.org/abs/2607.27250](https://arxiv.org/abs/2607.27250)

@@ -10,7 +10,7 @@ description: "Two ways to split work between Opus, Sonnet and Haiku in Claude Co
 
 This guide compares two ways to split coding work between Claude models. It gives no verdict, because nobody has measured them against each other here.
 
-Points were read or decided between 2026-12-18 and 2026-12-28. Model choice changes fast, so check the dates in the [field notes map](../reference/field-notes-map.md#models).
+Points were read or decided between 2026-12-18 and 2026-12-27. Model choice changes fast, so check the dates in the [field notes map](../reference/field-notes-map.md#models).
 
 ## The two setups
 
@@ -23,7 +23,7 @@ Points were read or decided between 2026-12-18 and 2026-12-28. Model choice chan
 | Setup | The [claude-orchestration-setup](https://github.com/lein-goedbloed/claude-orchestration-setup) plugin \[1\] | `claude --advisor opus` \[2\] |
 | Evidence | The author's own numbers. **Unverified** | A social post. **Unverified** |
 
-> **The advisor is being switched off.** Claude Code's documentation, read on 2026-12-28, calls the advisor deprecated. It turns off on 2027-01-05 for Claude subscriptions and Console accounts, and on 2027-01-20 for some other plans. Anthropic recommends one strong model instead. Setting `CLAUDE_CODE_ENABLE_DEPRECATED_ADVISOR=1` keeps it on after that, in Claude Code 2.1.353 or later \[2\].
+> **The advisor is being switched off.** Claude Code's documentation, read on 2026-12-27, calls the advisor deprecated. It turns off on 2027-01-05 for Claude subscriptions and Console accounts, and on 2027-01-20 for some other plans. Anthropic recommends one strong model instead. Setting `CLAUDE_CODE_ENABLE_DEPRECATED_ADVISOR=1` keeps it on after that, in Claude Code 2.1.353 or later \[2\].
 
 Both setups agree on three things: Haiku does the searching, a fresh review closes each change, and the main context stays small.
 
@@ -51,7 +51,7 @@ One working pattern gives each task a brief file, a shared file of constraints a
 ## Sources
 
 1. lein-goedbloed, "Claude Orchestration Setup". Files reviewed 2026-12-20. [github.com/lein-goedbloed/claude-orchestration-setup](https://github.com/lein-goedbloed/claude-orchestration-setup)
-2. Claude Code Docs, "Escalate hard decisions with the advisor tool". Read 2026-12-28. [code.claude.com/docs/en/advisor](https://code.claude.com/docs/en/advisor)
+2. Claude Code Docs, "Escalate hard decisions with the advisor tool". Read 2026-12-27. [code.claude.com/docs/en/advisor](https://code.claude.com/docs/en/advisor)
 3. Claude Code Docs, "Best practices for Claude Code". Read 2026-12-27. [code.claude.com/docs/en/best-practices](https://code.claude.com/docs/en/best-practices)
 4. Lydia Hallie, "Rethinking Claude Code best practices", 2026-12-16. [claude.dev/blog/rethinking-claude-code-best-practices](https://claude.dev/blog/rethinking-claude-code-best-practices/)
 5. Claude Code Docs, "Projects". Read 2026-12-27. [code.claude.com/docs/en/claude-projects](https://code.claude.com/docs/en/claude-projects)
