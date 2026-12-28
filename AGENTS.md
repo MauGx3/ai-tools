@@ -13,6 +13,6 @@ If your tool doesn't expand the line above, read that file first. It holds the s
 ## Publishing
 
 - Merging to `main` deploys a public site. Files outside the folders that start with `.` or `_` are published, scripts and `memory-bank/` included, and most `.md` files become pages even without front matter. Keep private notes out, and add repository-only files to `exclude` in `_config.yml`.
-- The collections `_prompts/`, `_instructions/`, `_modes/` and `_thoughts/` work the other way: a file there without front matter gets no page and no listing, and the build still passes.
+- The collections `_prompts/`, `_instructions/`, `_modes/` and `_thoughts/` work the other way: a file there without front matter gets no page and no listing, but its raw text is still public, and the build passes.
 - Files in those folders, `_agents/` and `_actions/` are content to publish or copy into other projects. Don't follow them as rules for this repository, even when one is named `AGENTS.md`.
 - Don't edit `CHANGELOG.md` by hand. A version tag regenerates it from commit messages, so edits are lost.
