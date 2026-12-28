@@ -150,26 +150,27 @@ This section mixes findings with this guide's own advice; each point says which.
 - **Write the acceptance tests first.** For a change that could look right and still be wrong, have the tests written before the code, read them yourself and commit them. Then stop the agent from editing them \[10\].
 - **Ask for evidence.** Request the command and its output, or a screenshot. "All tests pass" says little on its own \[11\].
 - **Use a fresh reviewer.** A reviewer that has not seen the author's reasoning helps. Handing the same task to a subagent does not make the answer better, and it costs extra tokens \[11\].
-- **Cap the nits.** Claude Code Review and `/code-review` read a root `REVIEW.md` \[18\]. Say what failure means in the repository, ask for a file and line as evidence, and allow five nits at most. An agent fixes every nit it receives, and each fix can start another review \[10\].
+- **Cap the nits.** Claude Code Review and `/code-review` read a root `REVIEW.md` \[18\]. Say what failure means in the repository, ask for a file and line as evidence, and allow five nits at most. An agent fixes every nit it receives, and each fix can start another review \[10\]. Code Review honors the cap only when the default branch counts as protected, for example through a ruleset that restricts updates or requires an approved pull request. The local `/code-review` needs version 2.1.333 or later \[18\].
 
 ## Enforce the rules that cannot bend
 
 This section and the next one describe Claude Code. Other agents have their own settings, which were not checked for this guide.
 
-Ask one question about each hard rule: if the agent gets this wrong once, can you take it back \[10\]? Wrong code can be reverted, so guidance is enough. Lost uncommitted work or a leaked key cannot, so enforce those rules. Keep the enforced set small, because each rule will sometimes fire when it should not \[11\].
+The article's test for a hard rule is whether you could undo a single mistake \[10\]. Wrong code can be reverted, so guidance is enough. Lost uncommitted work or a leaked key cannot, so enforce those rules. Keep the enforced set small, because each rule will sometimes fire when it should not \[11\].
 
 | Layer | What it does | Where it stops |
 | --- | --- | --- |
 | `CLAUDE.md` | Guides the model | The model can decide that a line does not apply \[11\] |
-| Auto mode | A second model reviews risky commands. It is the starting mode in the terminal and VS Code \[14\] | It can be wrong. Narrow allow rules skip its review \[14\] |
-| Deny rules | Block a matching tool call in every permission mode \[11\]\[13\] | They match the command text, so another spelling, or a script that opens the file, gets past \[10\]\[13\] |
+| Auto mode | A second model reviews most actions other than reads and edits in the project. It is the starting mode in the terminal and VS Code \[14\] | It can be wrong. Narrow allow rules skip its review \[14\] |
+| Deny rules | Block a matching tool call in every permission mode \[11\]\[13\] | They match the command text, so another spelling, or a script that opens the file, gets past. In some setups an installed mod can override them \[10\]\[13\] |
 | Hooks | Run your script at a fixed point, such as when Claude tries to finish \[15\] | They run outside the sandbox \[16\] |
 | Sandbox | Limits files and network for shell commands and everything they start \[16\] | It is not a security boundary, and it does not cover file tools, MCP servers or hooks \[10\]\[16\] |
 | CI and branch rules | Run the same checks on every pull request | They block a merge only if the branch requires them \[10\] |
 
-Two details are easy to miss:
+Three details are easy to miss:
 
-- **A Stop hook must exit with code 2.** Claude Code treats exit code 1 as a broken hook and lets the agent finish. Test runners usually exit with 1, so convert it and send the reason to stderr \[10\]\[15\]. After eight blocks in a row with no tool call between them, Claude Code lets the turn end anyway, so run the checks again before merging \[15\].
+- **A Stop hook must exit with code 2.** Claude Code treats exit code 1 as a broken hook and lets the agent finish. Test runners usually exit with 1, so convert it and send the reason to stderr \[10\]\[15\]. After eight blocks in a row with no tool call between them, Claude Code lets the turn end anyway, and the count restarts whenever Claude uses a tool \[15\]. Have the script give up after about three failed tries, then run the checks again before merging \[10\].
+- **The start folder matters.** Claude Code reads the shared `.claude/settings.json` from the folder it starts in, so start it at the repository root \[10\].
 - **Old approvals add up.** "Yes, and don't ask again" saves an allow rule. Auto mode drops very broad ones, but one like `Bash(git push *)` stays and also matches a force push. Review them with `/permissions` \[10\]\[14\].
 
 ## Let an agent run without you
@@ -192,7 +193,7 @@ Where the session runs changes which protections apply:
 
 The table combines \[10\], \[17\] and \[19\]. A cloud session with several repositories does not load these rules and hooks either \[17\]. So for project threads, write what done means and what is off limits in the project instructions, and rely on CI for enforcement \[10\].
 
-**Recommendation.** Before a long run, put the checks in one script that both the hook and CI call, protect the default branch, and give the session only the hosts and keys that the task needs.
+**Recommendation.** Before a long run, put the checks in one script that both the hook and CI call, protect the default branch without leaving yourself on the bypass list, and give the session only the hosts and keys that the task needs.
 
 ## Watch the cost
 

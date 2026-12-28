@@ -287,7 +287,7 @@ When you need repeatable, repository-scoped behavior (for example code review gu
 Quick mapping:
 
 - Use prompts when: quick prototyping, ad-hoc generation, or when you need highly interactive refinement.
-- Use instruction files when: you want consistent automated behaviors across PRs or CI, or when multiple contributors rely on the same guidance.
+- Use instruction files when: you want consistent guidance across PRs, or when multiple contributors rely on the same guidance.
 - Use a custom VS Code agent when: you need an interactive persona (planner, reviewer, implementer) with specific tool access and optional handoffs between steps.
 
 Further reading and repo references

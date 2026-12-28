@@ -66,7 +66,7 @@ PR checklist (suggested)
 
 ## Custom agents & instruction files
 
-If you plan to reuse guidance across the repo or need deterministic, automated behavior (for example, standardized code-review checks), prefer creating a short instruction file rather than relying on ad-hoc prompts.
+If you plan to reuse guidance across the repo (for example, a code-review checklist), prefer creating a short instruction file rather than relying on ad-hoc prompts. A model still decides how to apply it, so use a linter, a hook or a CI check for a rule that must hold every time.
 
 - Instruction files: put reusable, machine-oriented guidance in `_instructions/`. Keep them short, focused, and include frontmatter with at least `title` and `applyTo` globs so they are discoverable and targetable.
 - VS Code custom agents: when you need an interactive persona (planner, implementer, reviewer) with specific tool access or handoffs, consider adding a `.agent.md` that references instruction files instead of embedding long prompts in the agent body.
