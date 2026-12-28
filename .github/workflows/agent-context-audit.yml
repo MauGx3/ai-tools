@@ -22,6 +22,8 @@ jobs:
         run: pip install -r scripts/requirements-dev.txt
       - name: Run unit tests
         run: pytest
+      - name: Check the field notes map
+        run: python scripts/check_field_notes.py
       - name: Audit agent context files
         run: |
           set +e
