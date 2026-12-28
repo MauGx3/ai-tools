@@ -59,6 +59,25 @@ Choose the lowest-cost plan that meets the uptime requirement.
 Show the monthly total, cite the pricing terms and flag missing charges.
 ```
 
+### Hand a coding agent a longer task
+
+State the result and the limits, and let the agent choose the steps. Name the
+check that proves the work is done, and say what to do if it gets stuck.
+
+```text
+Move the web app off the v1 API, because v1 shuts down next month.
+Out of scope: the mobile routes.
+Done when: nothing in the web app calls v1, and scripts/check.sh passes.
+Do not edit tests/acceptance/. If a test looks wrong, stop and tell me why.
+Open a draft pull request with the command you ran and its output.
+```
+
+With current Claude models, leave out "think hard", "be thorough" and all-caps
+emphasis. Set the effort level instead. See
+[Claude Code best practices](https://code.claude.com/docs/en/best-practices)
+and [Rethinking Claude Code best practices](https://claude.dev/blog/rethinking-claude-code-best-practices/),
+both read on 2026-12-27.
+
 ### Few-Shot Learning
 
 Provide examples of desired input/output pairs:
@@ -259,16 +278,16 @@ Remember: Effective prompt engineering is an iterative process. Start simple, te
 
 ## Using instruction files & VS Code agents
 
-When you need repeatable, repository-scoped behavior (for example automated code review checks, consistent lint-like rules, or reusable workflows), prefer using instruction files or small custom VS Code agents instead of ad-hoc prompts.
+When you need repeatable, repository-scoped behavior (for example code review guidance, house conventions, or reusable workflows), prefer using instruction files or small custom VS Code agents instead of ad-hoc prompts.
 
 - Instruction files live in `_instructions/` and should include concise frontmatter (title, `applyTo` globs) and short, imperative rules — keep them focused and example-driven.
-- Use instruction files for deterministic, machine-driven behaviors (e.g., a standardized code-review checklist) and prompts for exploratory or one-off generation tasks.
+- Use instruction files for guidance that should apply every time (e.g., a standardized code-review checklist) and prompts for exploratory or one-off generation tasks. A model still decides how to apply an instruction file. For a rule that must hold every time, use a linter, a hook or a CI check.
 - VS Code custom agents (defined as `.agent.md` files, often placed in `.github/agents/`) let you compose agent behavior and handoffs; prefer small single-purpose agents that reference instruction files rather than embedding long prompt text.
 
 Quick mapping:
 
 - Use prompts when: quick prototyping, ad-hoc generation, or when you need highly interactive refinement.
-- Use instruction files when: you want consistent automated behaviors across PRs or CI, or when multiple contributors rely on the same guidance.
+- Use instruction files when: you want consistent guidance across PRs, or when multiple contributors rely on the same guidance.
 - Use a custom VS Code agent when: you need an interactive persona (planner, reviewer, implementer) with specific tool access and optional handoffs between steps.
 
 Further reading and repo references
