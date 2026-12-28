@@ -57,6 +57,18 @@ The token budgets, emphasis count, and duplicate threshold are local audit setti
 
 GitHub's current repository instructions guide documents the `cloud-agent` spelling. [GitHub Docs](https://docs.github.com/en/copilot/how-tos/configure-custom-instructions/add-repository-instructions)
 
+## Audit Claude Code files too
+
+This checker looks at structure: size, scope, duplicates, broken paths and repeated emphasis. It cannot tell whether a model still needs an instruction. In Claude Code 2.1.283 or later, `/doctor prompt-audit` covers that side. It reads `CLAUDE.md`, `AGENTS.md`, and the rules, skills, commands and subagents under `.claude/`, then proposes edits without applying them [8]. Pass a path to audit one file or folder.
+
+```text
+/doctor prompt-audit .claude/skills/deploy
+```
+
+Run it when you move to a new model, because that is when instructions go out of date [9]. The documentation does not list `.github/copilot-instructions.md` among the files it covers, so keep using this checker for Copilot files.
+
+Neither audit enforces anything. If a rule cannot bend, use a deny rule, a hook or a CI check. See [Enforce the rules that cannot bend](../guides/working-with-coding-agents-late-2026.md#enforce-the-rules-that-cannot-bend).
+
 ## Accept or fix findings
 
 Fix the file and rerun the audit. If you intentionally accept a finding, regenerate the baseline and review the diff before committing it. Regeneration records all current findings, so review each addition and explain in the pull request why you accepted it.
@@ -76,5 +88,7 @@ python scripts/audit_agent_context.py --write-baseline .github/agent-context-bas
 5. GitHub Docs, "Using custom instructions to unlock the power of Copilot code review". https://docs.github.com/en/copilot/tutorials/customize-code-review (keep a file to about 1,000 lines at most; short, specific, imperative bullets; no vague quality goals; no external links in place of content).
 6. GitHub Blog, "Unlocking the full power of Copilot code review: Master your instructions files". https://github.blog/ai-and-ml/unlocking-the-full-power-of-copilot-code-review-master-your-instructions-files/ (`excludeAgent` with `code-review` or `coding-agent`).
 7. Agent Skills specification. https://agentskills.io/specification (`name` and `description` limits; keep `SKILL.md` under 500 lines and move detail to referenced files).
+8. Claude Code Docs, "How Claude remembers your project", read 2026-12-27. https://code.claude.com/docs/en/memory (`/doctor prompt-audit`, the files it covers and its minimum version).
+9. Lydia Hallie, "Rethinking Claude Code best practices", 2026-12-16. https://claude.dev/blog/rethinking-claude-code-best-practices/ (repeat the audit when you change models).
 
 <!-- markdownlint-enable MD034 -->
