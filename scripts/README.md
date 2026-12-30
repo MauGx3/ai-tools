@@ -18,6 +18,16 @@ python scripts/audit_agent_context.py --baseline .github/agent-context-baseline.
 
 See the [Agent context audit how-to](../docs/how-to/audit-agent-context-files.md) for all rules and baseline management.
 
+### `check_field_notes.py`
+
+Checks that every link in the [field notes map](../docs/reference/field-notes-map.md) leads to a file and heading, and lists advice past its review date. CI runs it. With `--page`, it also compares the map with a saved copy of the private field notes page.
+
+```bash
+python scripts/check_field_notes.py
+```
+
+See [Keep this map in step](../docs/reference/field-notes-map.md#keep-this-map-in-step).
+
 ### `scan_starred_repos.py`
 
 Automated scanner for GitHub starred repositories. Fetches metadata and prepares data for AI-based analysis.
