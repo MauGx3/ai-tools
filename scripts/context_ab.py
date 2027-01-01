@@ -14,7 +14,9 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tarfile
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -183,3 +185,99 @@ def changed_files(dest: Path, before: Dict[str, str]) -> List[str]:
     """List files added, edited or removed since prepare. Runs no Git command."""
     after = _snapshot(dest)
     return sorted(path for path in before.keys() | after.keys() if before.get(path) != after.get(path))
+
+
+CHECK_TIMEOUT = 60
+USAGE_KEYS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")
+
+
+def agent_command(claude: List[str], model: str, prompt: str) -> List[str]:
+    """Build the headless call. The agent gets file tools only: no shell and no MCP server."""
+    return claude + [
+        "-p", prompt,
+        "--output-format", "json",
+        "--model", model,
+        "--setting-sources", "project",
+        "--strict-mcp-config",
+        "--no-session-persistence",
+        "--permission-mode", "acceptEdits",
+        "--tools", "Read,Glob,Grep,Edit,Write",
+    ]
+
+
+def _read_result(stdout: str) -> Tuple[Optional[Dict[str, object]], Optional[str]]:
+    """Return the row figures from claude's JSON result, or why there are none."""
+    try:
+        data = json.loads(stdout)
+    except ValueError:
+        data = None
+    if not isinstance(data, dict):
+        return None, "no JSON result"
+    if "is_error" not in data:
+        return None, "result has no is_error"
+    if data["is_error"]:
+        reason = data.get("api_error") or data.get("terminal_reason")
+        return None, str(reason) if reason else "result has no terminal_reason"
+    for key in ("total_cost_usd", "num_turns", "duration_ms"):
+        if not isinstance(data.get(key), (int, float)):
+            return None, f"result has no {key}"
+    if not isinstance(data.get("permission_denials"), list):
+        return None, "result has no permission_denials"
+    usage = data.get("usage")
+    if not isinstance(usage, dict) or not all(isinstance(usage.get(key), int) for key in USAGE_KEYS):
+        return None, "result has no usage"
+    return {
+        "seconds": data["duration_ms"] / 1000,
+        "turns": data["num_turns"],
+        "cost_usd": data["total_cost_usd"],
+        "tokens": sum(usage[key] for key in USAGE_KEYS),
+        "denials": len(data["permission_denials"]),
+    }, None
+
+
+def run_one(
+    exp: Experiment, root: Path, task_id: str, variant: str, run: int, claude: List[str], timeout: int
+) -> Dict[str, object]:
+    """Run one task in a fresh folder and grade it. The row's "raw" key holds claude's output."""
+    task = next(task for task in exp.tasks if task["id"] == task_id)
+    row: Dict[str, object] = {
+        "task": task_id, "variant": variant, "run": run, "status": "error",
+        "seconds": None, "turns": None, "cost_usd": None, "tokens": None, "denials": None,
+        "changed": [], "error": None, "fingerprint": exp.fingerprint, "raw": "",
+    }
+    with tempfile.TemporaryDirectory(prefix="context-ab-", ignore_cleanup_errors=True) as temporary:
+        dest = Path(temporary)
+        before = prepare(exp, root, variant, dest)
+        try:
+            agent = subprocess.run(
+                agent_command(claude, exp.model, task["prompt"]),
+                cwd=dest,
+                env=dict(os.environ, CLAUDE_CODE_DISABLE_AUTO_MEMORY="1"),
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                timeout=timeout,
+            )
+        except subprocess.TimeoutExpired:
+            row["error"] = f"timed out after {timeout}s"
+            return row
+        row["raw"] = agent.stdout.decode("utf-8", errors="replace")
+        figures, problem = _read_result(row["raw"])
+        if figures is None:
+            row["error"] = problem
+            return row
+        row.update(figures)
+        row["changed"] = changed_files(dest, before)
+        # -I keeps the run folder and the caller's Python settings off the check's import path.
+        try:
+            code = subprocess.run(
+                [sys.executable, "-I", str(exp.folder / task["check"]), str(dest)],
+                cwd=exp.folder, stdin=subprocess.DEVNULL, capture_output=True, timeout=CHECK_TIMEOUT,
+            ).returncode
+        except subprocess.TimeoutExpired:
+            row["error"] = f"check {task['check']} timed out"
+            return row
+    if code in (0, 1):
+        row["status"] = "pass" if code == 0 else "fail"
+    else:
+        row["error"] = f"check {task['check']} exited {code}"
+    return row

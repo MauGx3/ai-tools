@@ -1,11 +1,14 @@
 import json
 import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
 import context_ab
 
 BASE = "a" * 40
+FAKE = [sys.executable, str(Path(__file__).with_name("fake_claude.py"))]
 
 
 def write_experiment(folder, **changes):
@@ -105,3 +108,33 @@ def test_changed_files(tmp_path):
     (dest / "new.md").write_text("new\n", encoding="utf-8")
     assert context_ab.changed_files(dest, before) == ["keep.md", "new.md"]
     assert git(repo, "status", "--porcelain") == ""
+
+
+def run_fake(tmp_path, monkeypatch, mode, timeout=60):
+    monkeypatch.setenv("FAKE_CLAUDE_MODE", mode)
+    exp, repo = sample(tmp_path)
+    return context_ab.run_one(exp, repo, "write-out", "with", 1, FAKE, timeout)
+
+
+def test_run_passes(tmp_path, monkeypatch):
+    row = run_fake(tmp_path, monkeypatch, "pass")
+    assert (row["status"], row["tokens"], row["seconds"], row["turns"], row["cost_usd"]) == ("pass", 100, 41.0, 6, 0.06)
+    assert row["changed"] == ["out.txt"]
+
+
+def test_run_fails(tmp_path, monkeypatch):
+    assert run_fake(tmp_path, monkeypatch, "nothing")["status"] == "fail"
+
+
+def test_agent_error(tmp_path, monkeypatch):
+    row = run_fake(tmp_path, monkeypatch, "error")
+    assert (row["status"], row["error"]) == ("error", "connection_failed")
+
+
+def test_broken_check(tmp_path, monkeypatch):
+    monkeypatch.setenv("FAKE_CLAUDE_MODE", "pass")
+    exp, repo = sample(tmp_path)
+    (exp.folder / "checks" / "out.py").write_text("raise SystemExit(3)\n", encoding="utf-8")
+    row = context_ab.run_one(exp, repo, "write-out", "with", 1, FAKE, 60)
+    assert row["status"] == "error"
+    assert "checks/out.py" in row["error"] and "3" in row["error"]
