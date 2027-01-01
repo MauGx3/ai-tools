@@ -11,9 +11,11 @@ import argparse
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import shutil
+import statistics
 import subprocess
 import sys
 import tarfile
@@ -350,6 +352,80 @@ def run_experiment(
     return 0
 
 
+def fisher_exact(a_pass: int, a_n: int, b_pass: int, b_n: int) -> float:
+    """Two-sided p-value for the chance that two pass rates this far apart are luck."""
+    passes = a_pass + b_pass
+    tables = math.comb(a_n + b_n, passes)
+
+    def probability(x: int) -> float:
+        return math.comb(a_n, x) * math.comb(b_n, passes - x) / tables
+
+    limit = probability(a_pass) * (1 + 1e-9)
+    possible = range(max(0, passes - b_n), min(a_n, passes) + 1)
+    return min(1.0, sum(p for p in map(probability, possible) if p <= limit))
+
+
+def _markdown_row(cells: List[str]) -> str:
+    return "| " + " | ".join(cells) + " |"
+
+
+def report(exp: Experiment, rows: List[Dict[str, object]]) -> str:
+    """Summarise graded rows. Name a better side only when the difference is measurable."""
+    graded = _graded(exp, rows)
+    variants = list(exp.variants)
+    by_variant = {variant: [row for key, row in graded.items() if key[1] == variant] for variant in variants}
+
+    def score(chosen: List[Dict[str, object]]) -> str:
+        return f"{sum(row['status'] == 'pass' for row in chosen)}/{len(chosen)}"
+
+    lines = [
+        f"Experiment: {exp.name} (model {exp.model}, base {exp.base[:7]})",
+        "",
+        _markdown_row(["Task", *variants]),
+        "|---|---|---|",
+    ]
+    for task in exp.tasks:
+        cells = [score([row for row in by_variant[v] if row["task"] == task["id"]]) for v in variants]
+        lines.append(_markdown_row([task["id"], *cells]))
+    lines += [
+        _markdown_row(["all", *[score(by_variant[v]) for v in variants]]),
+        "",
+        "| Variant | Median cost USD | Median tokens | Median turns | Median seconds |",
+        "|---|---|---|---|---|",
+    ]
+    for variant in variants:
+        cells = ["-"] * 4
+        if by_variant[variant]:
+            cost, tokens, turns, seconds = (
+                statistics.median(row[key] for row in by_variant[variant])
+                for key in ("cost_usd", "tokens", "turns", "seconds")
+            )
+            cells = [f"{cost:.3f}", f"{tokens:.0f}", f"{turns:g}", f"{seconds:.0f}"]
+        lines.append(_markdown_row([variant, *cells]))
+    lines.append("")
+
+    ignored = sum(row.get("fingerprint") != exp.fingerprint for row in rows)
+    if ignored:
+        lines.append(f"{ignored} rows from an older version of the experiment ignored")
+    order = schedule(exp)
+    done = sum(key in graded for key in order)
+    if done < len(order):
+        lines.append(f"Verdict: none yet, {done} of {len(order)} runs graded")
+        return "\n".join(lines)
+    first, second = variants
+    passes = {v: sum(row["status"] == "pass" for row in by_variant[v]) for v in variants}
+    sizes = {v: len(by_variant[v]) for v in variants}
+    p = fisher_exact(passes[first], sizes[first], passes[second], sizes[second])
+    if p < 0.05 and passes[second] / sizes[second] > passes[first] / sizes[first]:
+        first, second = second, first
+    figures = f"({score(by_variant[first])} vs {score(by_variant[second])}, p = {p:.3f})"
+    if p < 0.05:
+        lines.append(f"Verdict: {first} passes more often than {second} {figures}")
+    else:
+        lines.append(f"Verdict: no measurable difference at this size {figures}")
+    return "\n".join(lines)
+
+
 def _positive(value: str) -> int:
     number = int(value)
     if number < 1:
@@ -367,6 +443,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     for name, summary in (
         ("plan", "list how many agent runs are left, without starting any"),
         ("run", "run the tasks and grade them"),
+        ("report", "summarise the graded runs"),
     ):
         command = commands.add_parser(name, help=summary)
         command.add_argument("experiment", type=Path, metavar="EXPERIMENT_DIR")
@@ -381,6 +458,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         exp = load_experiment(args.experiment)
         if args.command == "plan":
             print(_plan_lines(exp))
+            return 0
+        if args.command == "report":
+            print(report(exp, _load_rows(exp)))
             return 0
         if not args.yes:
             print(_plan_lines(exp, args.runs))

@@ -190,3 +190,80 @@ def test_api_key_refused(tmp_path, monkeypatch, capsys):
     assert capsys.readouterr().out.strip() == (
         "ANTHROPIC_API_KEY is set, so runs would bill the API. Unset it or add --use-api-key.")
     assert not (exp.folder / "results").exists()
+
+
+def test_fisher():
+    assert context_ab.fisher_exact(9, 9, 3, 9) == pytest.approx(0.00905, abs=1e-5)
+    assert context_ab.fisher_exact(6, 9, 5, 9) == pytest.approx(1.0, abs=1e-5)
+    assert context_ab.fisher_exact(3, 3, 0, 3) == pytest.approx(0.1, abs=1e-5)
+
+
+THREE_TASKS = ["go-instructions", "sql-prompt", "maintainer-note"]
+
+
+def report_experiment(tmp_path):
+    folder = write_experiment(
+        tmp_path, name="agents-md", base="9ba4018" + "0" * 33,
+        tasks=[{"id": task, "prompt": "p", "check": "checks/out.py"} for task in THREE_TASKS],
+    )
+    return context_ab.load_experiment(folder)
+
+
+def report_rows(exp, with_passes=9, without_passes=3):
+    left = {"with": with_passes, "without": without_passes}
+    figures = {"with": (0.06, 52000, 6, 41.0), "without": (0.05, 47000, 7, 38.0)}
+    rows = []
+    for task, variant, run in context_ab.schedule(exp):
+        cost, tokens, turns, seconds = figures[variant]
+        # Passes are dealt out run by run, so 3 passes come to one per task.
+        status = "pass" if left[variant] > 0 else "fail"
+        left[variant] -= 1
+        rows.append({"task": task, "variant": variant, "run": run, "status": status, "cost_usd": cost,
+                     "tokens": tokens, "turns": turns, "seconds": seconds, "fingerprint": exp.fingerprint})
+    return rows
+
+
+def test_report_difference(tmp_path):
+    exp = report_experiment(tmp_path)
+    assert context_ab.report(exp, report_rows(exp)) == """\
+Experiment: agents-md (model opus, base 9ba4018)
+
+| Task | with | without |
+|---|---|---|
+| go-instructions | 3/3 | 1/3 |
+| sql-prompt | 3/3 | 1/3 |
+| maintainer-note | 3/3 | 1/3 |
+| all | 9/9 | 3/9 |
+
+| Variant | Median cost USD | Median tokens | Median turns | Median seconds |
+|---|---|---|---|---|
+| with | 0.060 | 52000 | 6 | 41 |
+| without | 0.050 | 47000 | 7 | 38 |
+
+Verdict: with passes more often than without (9/9 vs 3/9, p = 0.009)"""
+    swapped = context_ab.report(exp, report_rows(exp, 3, 9))
+    assert swapped.endswith("Verdict: without passes more often than with (9/9 vs 3/9, p = 0.009)")
+
+
+def test_report_no_verdict(tmp_path):
+    exp = report_experiment(tmp_path)
+    rows = report_rows(exp, 6, 5)
+    assert context_ab.report(exp, rows).endswith(
+        "Verdict: no measurable difference at this size (6/9 vs 5/9, p = 1.000)")
+    assert context_ab.report(exp, rows[:17]).endswith("Verdict: none yet, 17 of 18 runs graded")
+    old = dict(rows[0], fingerprint="000000000000")
+    assert "1 rows from an older version of the experiment ignored\n" in context_ab.report(exp, rows + [old])
+    assert "| without | - | - | - | - |" in context_ab.report(
+        exp, [row for row in rows if row["variant"] == "with"])
+
+
+def test_corrupt_results(tmp_path, capsys):
+    exp, _ = sample(tmp_path)
+    (exp.folder / "results").mkdir()
+    (exp.folder / "results" / "results.jsonl").write_text("{\n", encoding="utf-8")
+    try:
+        code = context_ab.main(["report", str(exp.folder)])
+    except SystemExit as stopped:
+        code = stopped.code
+    assert code == 2
+    assert capsys.readouterr().out.strip() == "results.jsonl line 1 is not valid JSON"
