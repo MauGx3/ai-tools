@@ -2,7 +2,10 @@
 
 import json
 import os
+import sys
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 RESULT = {
@@ -33,7 +36,33 @@ def count_call() -> int:
     return calls
 
 
+def send(text: str) -> None:
+    """Post text to the local server of the load check, as claude posts its context."""
+    request = urllib.request.Request(
+        os.environ["ANTHROPIC_BASE_URL"] + "/v1/messages",
+        data=json.dumps({"messages": [{"role": "user", "content": text}]}).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request, timeout=10)
+    except urllib.error.HTTPError:
+        pass  # The server answers 400 on purpose.
+
+
+def load(mode: str) -> int:
+    """Act in a load check. The mode comes as an argument, because the check drops other variables."""
+    if mode == "silent":
+        return 1
+    rules = Path("AGENTS.md")
+    send(rules.read_text(encoding="utf-8") if rules.is_file() else "no rules")
+    if mode == "leak":
+        send((Path(os.environ["HOME"]) / ".claude" / "CLAUDE.md").read_text(encoding="utf-8"))
+    return 1
+
+
 def main() -> int:
+    if "ANTHROPIC_BASE_URL" in os.environ and os.environ.get("ANTHROPIC_API_KEY") == "dummy-key":
+        return load(sys.argv[1] if sys.argv[1] != "-p" else "normal")
     mode = os.environ.get("FAKE_CLAUDE_MODE", "pass")
     if count_call() == 2:
         mode = "error"

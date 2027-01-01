@@ -267,3 +267,27 @@ def test_corrupt_results(tmp_path, capsys):
         code = stopped.code
     assert code == 2
     assert capsys.readouterr().out.strip() == "results.jsonl line 1 is not valid JSON"
+
+
+def test_load_check_passes(tmp_path, capsys):
+    exp, repo = sample(tmp_path)
+    assert context_ab.load_check(exp, repo, FAKE) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        "with: sees 1 of 1 expected lines, 0 unexpected",
+        "without: sees 0 of 0 expected lines, 0 unexpected",
+        "load check passed",
+    ]
+
+
+def test_load_check_catches_leak(tmp_path, capsys):
+    exp, repo = sample(tmp_path)
+    assert context_ab.load_check(exp, repo, FAKE + ["leak"]) == 1
+    output = capsys.readouterr().out
+    assert "0 of 0 expected lines, 1 unexpected" in output
+    assert output.splitlines()[-1] == "load check failed"
+
+
+def test_load_check_no_request(tmp_path, capsys):
+    exp, repo = sample(tmp_path)
+    assert context_ab.load_check(exp, repo, FAKE + ["silent"]) == 1
+    assert "with: claude sent no request" in capsys.readouterr().out

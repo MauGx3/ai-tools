@@ -20,9 +20,11 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 from dataclasses import dataclass
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Iterator, List, Optional, Tuple
 
 
 @dataclass(frozen=True)
@@ -426,6 +428,108 @@ def report(exp: Experiment, rows: List[Dict[str, object]]) -> str:
     return "\n".join(lines)
 
 
+USER_MARKER = "context-ab-user-marker"
+LOAD_ERROR = json.dumps(
+    {"type": "error", "error": {"type": "invalid_request_error", "message": "context-ab"}}
+).encode()
+
+
+def _strings_in(value: object) -> Iterator[str]:
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for item in value.values():
+            yield from _strings_in(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _strings_in(item)
+
+
+class _Recorder(BaseHTTPRequestHandler):
+    """Stand in for the API: keep every JSON request body and refuse the request."""
+
+    def do_POST(self) -> None:  # noqa: N802 (name set by http.server)
+        body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        try:
+            self.server.bodies.append(json.loads(body))
+        except ValueError:
+            pass
+        self._answer(400, LOAD_ERROR)
+
+    def do_HEAD(self) -> None:  # noqa: N802
+        self._answer(200, b"")
+
+    def _answer(self, status: int, body: bytes) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, format: str, *args: object) -> None:
+        pass
+
+
+def _sent_text(exp: Experiment, root: Path, variant: str, claude: List[str], timeout: int) -> Optional[str]:
+    """Return the text claude sends for one variant, or None when it sends no request.
+
+    The call gets a throwaway home folder, a dummy key and a server on this computer,
+    so no login or real key is used and no model is called.
+    """
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _Recorder)
+    server.bodies = []
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        with tempfile.TemporaryDirectory(prefix="repo-", ignore_cleanup_errors=True) as folder, \
+                tempfile.TemporaryDirectory(prefix="home-", ignore_cleanup_errors=True) as home:
+            prepare(exp, root, variant, Path(folder))
+            (Path(home) / ".claude").mkdir()
+            (Path(home) / ".claude" / "CLAUDE.md").write_text(USER_MARKER + "\n", encoding="utf-8")
+            environment = {
+                name: os.environ[name] for name in ("PATH", "SystemRoot", "TEMP") if name in os.environ
+            }
+            environment.update(
+                HOME=home,
+                USERPROFILE=home,
+                ANTHROPIC_API_KEY="dummy-key",
+                ANTHROPIC_BASE_URL=f"http://127.0.0.1:{server.server_address[1]}",
+                CLAUDE_CODE_MAX_RETRIES="0",
+                CLAUDE_CODE_DISABLE_AUTO_MEMORY="1",
+                CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1",
+            )
+            try:
+                subprocess.run(
+                    agent_command(claude, exp.model, "Reply with ok."),
+                    cwd=folder, env=environment, stdin=subprocess.DEVNULL, capture_output=True,
+                    timeout=timeout,
+                )
+            except subprocess.TimeoutExpired:
+                pass  # Judge whatever arrived before the timeout.
+    finally:
+        server.shutdown()
+        server.server_close()
+    return "\n".join(_strings_in(server.bodies)) if server.bodies else None
+
+
+def load_check(exp: Experiment, root: Path, claude: List[str], timeout: int = 180) -> int:
+    """Check that each variant sends its expected lines and nothing it should not."""
+    passed = True
+    for name, variant in exp.variants.items():
+        text = _sent_text(exp, root, name, claude, timeout)
+        if text is None:
+            print(f"{name}: claude sent no request")
+            passed = False
+            continue
+        expected = variant["sees"]
+        others = {line for other in exp.variants.values() for line in other["sees"]} - set(expected)
+        found = sum(line in text for line in expected)
+        unexpected = sum(line in text for line in [USER_MARKER, *sorted(others)])
+        print(f"{name}: sees {found} of {len(expected)} expected lines, {unexpected} unexpected")
+        passed = passed and found == len(expected) and not unexpected
+    print("load check passed" if passed else "load check failed")
+    return 0 if passed else 1
+
+
 def _positive(value: str) -> int:
     number = int(value)
     if number < 1:
@@ -442,6 +546,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     for name, summary in (
         ("plan", "list how many agent runs are left, without starting any"),
+        ("check", "show what each variant sends to the model, without calling one"),
         ("run", "run the tasks and grade them"),
         ("report", "summarise the graded runs"),
     ):
@@ -462,17 +567,19 @@ def main(argv: Optional[List[str]] = None) -> int:
         if args.command == "report":
             print(report(exp, _load_rows(exp)))
             return 0
-        if not args.yes:
+        if args.command == "run" and not args.yes:
             print(_plan_lines(exp, args.runs))
             print("Nothing run. Add --yes to spend your plan's usage on these runs.")
             return 0
-        if "ANTHROPIC_API_KEY" in os.environ and not args.use_api_key:
+        if args.command == "run" and "ANTHROPIC_API_KEY" in os.environ and not args.use_api_key:
             print("ANTHROPIC_API_KEY is set, so runs would bill the API. Unset it or add --use-api-key.")
             return 2
         claude = shutil.which("claude")
         if claude is None:
             print("claude not found on PATH")
             return 2
+        if args.command == "check":
+            return load_check(exp, _repository(exp.folder), [claude])
         return run_experiment(exp, _repository(exp.folder), [claude], args.runs, args.timeout)
     except ValueError as error:
         print(error)
