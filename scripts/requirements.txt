@@ -1,5 +1,5 @@
 # Core dependencies for starred repository scanner
-requests>=2.31.0
+requests>=2.34.2
 
 # Optional: For .env file support
 python-dotenv>=1.2.4
