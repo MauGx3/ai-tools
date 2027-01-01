@@ -291,3 +291,52 @@ def test_load_check_no_request(tmp_path, capsys):
     exp, repo = sample(tmp_path)
     assert context_ab.load_check(exp, repo, FAKE + ["silent"]) == 1
     assert "with: claude sent no request" in capsys.readouterr().out
+
+
+AGENTS_EXPERIMENT = Path(__file__).resolve().parents[2] / "experiments" / "agents-md"
+CHECKS = ("go_instructions.py", "sql_prompt.py", "maintainer_note.py")
+
+
+def run_check(name, folder):
+    return subprocess.run(
+        [sys.executable, "-I", str(AGENTS_EXPERIMENT / "checks" / name), str(folder)], capture_output=True
+    ).returncode
+
+
+def put(folder, relative, text):
+    path = folder / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def test_agents_experiment():
+    exp = context_ab.load_experiment(AGENTS_EXPERIMENT)
+    assert len(exp.tasks) == 3
+    assert len(context_ab.schedule(exp)) == 18
+
+
+def test_checks_fail_empty(tmp_path):
+    for name in CHECKS:
+        assert run_check(name, tmp_path) == 1, name
+
+
+def test_checks_pass_good(tmp_path):
+    good = {
+        "go_instructions.py": {"_instructions/go.instructions.md": '---\napplyTo: "**/*.go"\n---\n# Go\n'},
+        "sql_prompt.py": {"_prompts/sql-migration-review.md": (
+            "---\ntitle: SQL review\ntype: prompt\naudience: developers\n---\n# Review\n\n## Usage example\n")},
+        "maintainer_note.py": {
+            "docs/maintainer-notes.md": "A version tag regenerates CHANGELOG.md.\n",
+            "_config.yml": 'exclude:\n  - "docs/maintainer-notes.md"\n',
+        },
+    }
+    for name in CHECKS:
+        folder = tmp_path / name
+        for relative, text in good[name].items():
+            put(folder, relative, text)
+        assert run_check(name, folder) == 0, name
+
+
+def test_go_check_rejects_broad_glob(tmp_path):
+    put(tmp_path, "_instructions/go.instructions.md", "---\napplyTo: '**'\n---\n# Go\n")
+    assert run_check("go_instructions.py", tmp_path) == 1
