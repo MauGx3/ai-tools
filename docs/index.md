@@ -13,6 +13,7 @@ Detailed tutorials and walkthroughs for various AI tool workflows.
 - [Getting Started Guide](guides/getting-started.md) - New to AI tools? Start here
 - [Starred Repository Scanner](guides/starred-repository-scanner.md) - Scan and analyze your GitHub starred repositories
 - [Working with Coding Agents in Late 2026](guides/working-with-coding-agents-late-2026.md) - What current research says about context files, instructions and skills
+- [Test Whether a Context File Helps](how-to/test-a-context-file.md) - Compare agent runs with and without instructions
 - [Token Counts and Lean Prompts](guides/token-counts-and-lean-prompts.md) - Real counts, caching and effort for the Claude 5.6 models
 - [Plans for Coding Agents](guides/plans-for-coding-agents.md) - Write a plan that an agent can carry out
 - [Model Setups for Coding Agents](guides/model-setups-for-coding-agents.md) - Split work between Opus, Sonnet and Haiku

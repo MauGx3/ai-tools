@@ -125,3 +125,4 @@ exclude:
   - README.md
   - AGENTS.md
   - docs/README.md
+  - experiments/
