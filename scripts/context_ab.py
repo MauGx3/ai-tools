@@ -8,8 +8,13 @@ Claude plan or API key; ``plan``, ``check`` and ``report`` call no model.
 """
 
 import hashlib
+import io
 import json
+import os
 import re
+import shutil
+import subprocess
+import tarfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -122,3 +127,59 @@ def schedule(exp: Experiment, runs: Optional[int] = None) -> List[Tuple[str, str
             for variant in variants if run % 2 else variants[::-1]:
                 order.append((task["id"], variant, run))
     return order
+
+
+GIT_SETTINGS = (
+    "core.hooksPath=" + os.devnull,
+    "commit.gpgsign=false",
+    "core.autocrlf=false",
+    "user.name=context-ab",
+    "user.email=context-ab@example.com",
+)
+
+
+def _git(folder: Path, *args: str) -> bytes:
+    command = ["git"]
+    for setting in GIT_SETTINGS:
+        command += ["-c", setting]
+    return subprocess.run(command + list(args), cwd=folder, check=True, capture_output=True).stdout
+
+
+def _snapshot(folder: Path) -> Dict[str, str]:
+    """Map each file below folder, except Git's own, to its SHA-256."""
+    hashes = {}
+    for current, folders, files in os.walk(folder):
+        links = [name for name in folders if os.path.islink(os.path.join(current, name))]
+        if Path(current) == folder and ".git" in folders:
+            folders.remove(".git")
+        for name in files + links:
+            path = Path(current) / name
+            if path.is_symlink():
+                content = os.fsencode(os.readlink(path))
+            else:
+                content = path.read_bytes()
+            hashes[path.relative_to(folder).as_posix()] = hashlib.sha256(content).hexdigest()
+    return hashes
+
+
+def prepare(exp: Experiment, root: Path, variant: str, dest: Path) -> Dict[str, str]:
+    """Fill dest with the base commit as one variant sees it and return its file hashes."""
+    archive = _git(root, "archive", "--format=tar", exp.base)
+    with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+        tar.extractall(dest, filter="data")
+    for relative in ["experiments", *exp.variants[variant]["remove"]]:
+        target = dest / relative
+        if target.is_dir() and not target.is_symlink():
+            shutil.rmtree(target)
+        else:
+            target.unlink(missing_ok=True)
+    _git(dest, "init", "-q")
+    _git(dest, "add", "-A", "-f")
+    _git(dest, "commit", "-q", "--allow-empty", "-m", "base")
+    return _snapshot(dest)
+
+
+def changed_files(dest: Path, before: Dict[str, str]) -> List[str]:
+    """List files added, edited or removed since prepare. Runs no Git command."""
+    after = _snapshot(dest)
+    return sorted(path for path in before.keys() | after.keys() if before.get(path) != after.get(path))

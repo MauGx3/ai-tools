@@ -1,4 +1,5 @@
 import json
+import subprocess
 
 import pytest
 
@@ -56,3 +57,51 @@ def test_rejects_bad_fields(tmp_path):
     write_experiment(tmp_path, variants={"a": variant, "b": variant, "c": variant})
     with pytest.raises(ValueError, match="variants"):
         context_ab.load_experiment(tmp_path)
+
+
+def git(repo, *args):
+    return subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false",
+         "-c", "core.autocrlf=false", *args],
+        cwd=repo, check=True, capture_output=True, text=True,
+    ).stdout
+
+
+def make_repo(tmp_path):
+    repo = tmp_path / "repo"
+    (repo / "experiments" / "e").mkdir(parents=True)
+    (repo / "AGENTS.md").write_text("shared rule\n", encoding="utf-8")
+    (repo / "keep.md").write_text("keep\n", encoding="utf-8")
+    (repo / "experiments" / "e" / "x.txt").write_text("secret\n", encoding="utf-8")
+    git(repo, "init", "-q")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "first")
+    return repo, git(repo, "rev-parse", "HEAD").strip()
+
+
+def sample(tmp_path, **changes):
+    repo, base = make_repo(tmp_path)
+    folder = write_experiment(repo / "experiments" / "e", base=base, **changes)
+    return context_ab.load_experiment(folder), repo
+
+
+def test_prepare_removes_files(tmp_path):
+    exp, repo = sample(tmp_path)
+    dest = tmp_path / "run"
+    dest.mkdir()
+    context_ab.prepare(exp, repo, "without", dest)
+    assert sorted(p.name for p in dest.iterdir()) == [".git", "keep.md"]
+    assert len(git(dest, "log", "--oneline").splitlines()) == 1
+
+
+def test_changed_files(tmp_path):
+    exp, repo = sample(tmp_path)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "experiment")
+    dest = tmp_path / "run"
+    dest.mkdir()
+    before = context_ab.prepare(exp, repo, "without", dest)
+    (dest / "keep.md").write_text("changed\n", encoding="utf-8")
+    (dest / "new.md").write_text("new\n", encoding="utf-8")
+    assert context_ab.changed_files(dest, before) == ["keep.md", "new.md"]
+    assert git(repo, "status", "--porcelain") == ""
