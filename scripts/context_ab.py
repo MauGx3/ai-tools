@@ -7,6 +7,7 @@ session, and a pass or fail grade from the task's check. ``run`` uses your own
 Claude plan or API key; ``plan``, ``check`` and ``report`` call no model.
 """
 
+import argparse
 import hashlib
 import io
 import json
@@ -245,7 +246,7 @@ def run_one(
         "seconds": None, "turns": None, "cost_usd": None, "tokens": None, "denials": None,
         "changed": [], "error": None, "fingerprint": exp.fingerprint, "raw": "",
     }
-    with tempfile.TemporaryDirectory(prefix="context-ab-", ignore_cleanup_errors=True) as temporary:
+    with tempfile.TemporaryDirectory(prefix="repo-", ignore_cleanup_errors=True) as temporary:
         dest = Path(temporary)
         before = prepare(exp, root, variant, dest)
         try:
@@ -281,3 +282,125 @@ def run_one(
     else:
         row["error"] = f"check {task['check']} exited {code}"
     return row
+
+
+def _results_file(exp: Experiment) -> Path:
+    return exp.folder / "results" / "results.jsonl"
+
+
+def _load_rows(exp: Experiment) -> List[Dict[str, object]]:
+    path = _results_file(exp)
+    if not path.is_file():
+        return []
+    rows = []
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except ValueError:
+            row = None
+        if not isinstance(row, dict):
+            raise ValueError(f"results.jsonl line {number} is not valid JSON")
+        rows.append(row)
+    return rows
+
+
+def _graded(exp: Experiment, rows: List[Dict[str, object]]) -> Dict[Tuple, Dict[str, object]]:
+    """Return the last pass or fail row of the current experiment for each (task, variant, run)."""
+    return {
+        (row["task"], row["variant"], row["run"]): row
+        for row in rows
+        if row.get("fingerprint") == exp.fingerprint and row.get("status") in ("pass", "fail")
+    }
+
+
+def _plan_lines(exp: Experiment, runs: Optional[int] = None) -> str:
+    order = schedule(exp, runs)
+    done = _graded(exp, _load_rows(exp))
+    graded = sum(key in done for key in order)
+    return (
+        f"{exp.name}: {len(exp.tasks)} tasks x {len(exp.variants)} variants x "
+        f"{exp.runs if runs is None else runs} runs = {len(order)} agent runs (model {exp.model})\n"
+        f"{graded} graded, {len(order) - graded} to go"
+    )
+
+
+def run_experiment(
+    exp: Experiment, root: Path, claude: List[str], runs: Optional[int] = None, timeout: int = 900
+) -> int:
+    """Run every ungraded task, saving each row. The first error stops the whole run."""
+    order = schedule(exp, runs)
+    done = _graded(exp, _load_rows(exp))
+    raw_folder = _results_file(exp).parent / "raw"
+    for position, (task_id, variant, run) in enumerate(order, start=1):
+        if (task_id, variant, run) in done:
+            continue
+        row = run_one(exp, root, task_id, variant, run, claude, timeout)
+        raw_folder.mkdir(parents=True, exist_ok=True)
+        (raw_folder / f"{task_id}-{variant}-{run}.json").write_text(row.pop("raw"), encoding="utf-8")
+        with _results_file(exp).open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(row) + "\n")
+        label = f"[{position}/{len(order)}] {task_id} {variant} #{run}"
+        if row["status"] == "error":
+            print(f"{label}: error")
+            print(f"stopped: {row['error']}")
+            return 1
+        print(f"{label}: {row['status']} ({row['seconds']:.0f}s, ${row['cost_usd']:.3f})", flush=True)
+    return 0
+
+
+def _positive(value: str) -> int:
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError("must be 1 or more")
+    return number
+
+
+def _repository(folder: Path) -> Path:
+    return Path(os.fsdecode(_git(folder, "rev-parse", "--show-toplevel")).strip())
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name, summary in (
+        ("plan", "list how many agent runs are left, without starting any"),
+        ("run", "run the tasks and grade them"),
+    ):
+        command = commands.add_parser(name, help=summary)
+        command.add_argument("experiment", type=Path, metavar="EXPERIMENT_DIR")
+        if name == "run":
+            command.add_argument("--yes", action="store_true", help="spend usage on the runs")
+            command.add_argument("--runs", type=_positive, help="runs per task and variant, for this call")
+            command.add_argument("--use-api-key", action="store_true", help="bill ANTHROPIC_API_KEY")
+            command.add_argument("--timeout", type=_positive, default=900, help="seconds per run")
+    args = parser.parse_args(argv)
+
+    try:
+        exp = load_experiment(args.experiment)
+        if args.command == "plan":
+            print(_plan_lines(exp))
+            return 0
+        if not args.yes:
+            print(_plan_lines(exp, args.runs))
+            print("Nothing run. Add --yes to spend your plan's usage on these runs.")
+            return 0
+        if "ANTHROPIC_API_KEY" in os.environ and not args.use_api_key:
+            print("ANTHROPIC_API_KEY is set, so runs would bill the API. Unset it or add --use-api-key.")
+            return 2
+        claude = shutil.which("claude")
+        if claude is None:
+            print("claude not found on PATH")
+            return 2
+        return run_experiment(exp, _repository(exp.folder), [claude], args.runs, args.timeout)
+    except ValueError as error:
+        print(error)
+        return 2
+    except subprocess.CalledProcessError as error:
+        print(f"git failed: {os.fsdecode(error.stderr).strip()}")
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

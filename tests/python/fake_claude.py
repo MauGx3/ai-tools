@@ -2,6 +2,7 @@
 
 import json
 import os
+import time
 from pathlib import Path
 
 RESULT = {
@@ -22,8 +23,25 @@ RESULT = {
 }
 
 
+def count_call() -> int:
+    """Count calls in the file named by FAKE_CLAUDE_COUNTER."""
+    counter = os.environ.get("FAKE_CLAUDE_COUNTER")
+    if not counter:
+        return 0
+    calls = int(Path(counter).read_text() or 0) + 1 if Path(counter).exists() else 1
+    Path(counter).write_text(str(calls))
+    return calls
+
+
 def main() -> int:
     mode = os.environ.get("FAKE_CLAUDE_MODE", "pass")
+    if count_call() == 2:
+        mode = "error"
+    if mode == "sleep":
+        time.sleep(10)
+    if mode == "garbage":
+        print("not json")
+        return 0
     if mode == "pass":
         Path("out.txt").write_text("done\n", encoding="utf-8")
     if mode == "error":

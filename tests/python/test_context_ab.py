@@ -138,3 +138,55 @@ def test_broken_check(tmp_path, monkeypatch):
     row = context_ab.run_one(exp, repo, "write-out", "with", 1, FAKE, 60)
     assert row["status"] == "error"
     assert "checks/out.py" in row["error"] and "3" in row["error"]
+
+
+def test_bad_output_and_timeout(tmp_path, monkeypatch):
+    monkeypatch.setenv("FAKE_CLAUDE_MODE", "garbage")
+    exp, repo = sample(tmp_path)
+    row = context_ab.run_one(exp, repo, "write-out", "with", 1, FAKE, 60)
+    assert (row["status"], row["error"]) == ("error", "no JSON result")
+    monkeypatch.setenv("FAKE_CLAUDE_MODE", "sleep")
+    row = context_ab.run_one(exp, repo, "write-out", "with", 1, FAKE, 1)
+    assert (row["status"], row["error"]) == ("error", "timed out after 1s")
+
+
+def read_rows(exp):
+    text = (exp.folder / "results" / "results.jsonl").read_text(encoding="utf-8")
+    return [json.loads(line) for line in text.splitlines()]
+
+
+def test_error_stops_and_resumes(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("FAKE_CLAUDE_MODE", "pass")
+    counter = tmp_path / "calls"
+    monkeypatch.setenv("FAKE_CLAUDE_COUNTER", str(counter))
+    exp, repo = sample(tmp_path, runs=1)
+    assert context_ab.run_experiment(exp, repo, FAKE) == 1
+    assert [row["status"] for row in read_rows(exp)] == ["pass", "error"]
+    assert capsys.readouterr().out.splitlines()[-1] == "stopped: connection_failed"
+    assert context_ab.run_experiment(exp, repo, FAKE) == 0
+    assert counter.read_text() == "3"
+    rows = read_rows(exp)
+    assert [(row["variant"], row["status"]) for row in rows] == [
+        ("with", "pass"), ("without", "error"), ("without", "pass")]
+    assert "raw" not in rows[0]
+    assert (exp.folder / "results" / "raw" / "write-out-without-1.json").is_file()
+
+
+def test_no_yes_runs_nothing(tmp_path, capsys):
+    exp, _ = sample(tmp_path)
+    assert context_ab.main(["run", str(exp.folder)]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        "sample: 1 tasks x 2 variants x 3 runs = 6 agent runs (model opus)",
+        "0 graded, 6 to go",
+        "Nothing run. Add --yes to spend your plan's usage on these runs.",
+    ]
+    assert not (exp.folder / "results").exists()
+
+
+def test_api_key_refused(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "example")
+    exp, _ = sample(tmp_path)
+    assert context_ab.main(["run", str(exp.folder), "--yes"]) == 2
+    assert capsys.readouterr().out.strip() == (
+        "ANTHROPIC_API_KEY is set, so runs would bill the API. Unset it or add --use-api-key.")
+    assert not (exp.folder / "results").exists()
