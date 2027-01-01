@@ -18,6 +18,16 @@ python scripts/audit_agent_context.py --baseline .github/agent-context-baseline.
 
 See the [Agent context audit how-to](../docs/how-to/audit-agent-context-files.md) for all rules and baseline management.
 
+### `context_ab.py`
+
+Runs the same small tasks with Claude Code with and without a repository's instruction files, and compares pass rate and cost. `plan`, `check` and `report` call no model. `run --yes` spends your plan's usage.
+
+```bash
+python scripts/context_ab.py plan experiments/agents-md
+```
+
+See [Test whether a context file helps](../docs/how-to/test-a-context-file.md).
+
 ### `check_field_notes.py`
 
 Checks that every link in the [field notes map](../docs/reference/field-notes-map.md) leads to a file and heading, and lists advice past its review date. CI runs it. With `--page`, it also compares the map with a saved copy of the private field notes page.

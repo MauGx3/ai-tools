@@ -1,0 +1,33 @@
+{
+  "name": "agents-md",
+  "base": "9ba401809163d774374a7ac4772ecb5cbfd94ff1",
+  "model": "opus",
+  "runs": 3,
+  "variants": {
+    "with": {
+      "remove": [],
+      "sees": ["Use `npm install`, not `npm ci`", "Preserve Jekyll front matter and collection paths"]
+    },
+    "without": {
+      "remove": ["AGENTS.md", ".github/copilot-instructions.md"],
+      "sees": []
+    }
+  },
+  "tasks": [
+    {
+      "id": "go-instructions",
+      "prompt": "Add an instruction file for Go code to the instruction library, as _instructions/go.instructions.md, with a few basic Go conventions.",
+      "check": "checks/go_instructions.py"
+    },
+    {
+      "id": "sql-prompt",
+      "prompt": "Add a reusable prompt for reviewing SQL migrations, as _prompts/sql-migration-review.md.",
+      "check": "checks/sql_prompt.py"
+    },
+    {
+      "id": "maintainer-note",
+      "prompt": "Add a short note at docs/maintainer-notes.md, only for people who maintain this repository, saying that a version tag regenerates CHANGELOG.md.",
+      "check": "checks/maintainer_note.py"
+    }
+  ]
+}
