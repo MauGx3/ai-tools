@@ -5,7 +5,7 @@ requests>=2.34.2
 python-dotenv>=1.2.4
 
 # AI/ML capabilities for repository recommendations
-sentence-transformers>=2.2.0
+sentence-transformers>=6.3.0
 scikit-learn>=1.3.0
 numpy>=1.24.0
 torch>=2.0.0
